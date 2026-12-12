@@ -4,16 +4,17 @@ import { Icon } from './ui'
 const TABS = [
   ['discover', 'Swipe', 'flame'],
   ['checks', 'Checks', 'inbox'],
+  ['talk', 'Real Talk', 'chat'],
   ['profile', 'My Profile', 'scan'],
   ['me', 'Me', 'user'],
 ]
 
-export default function TabBar({ route, go, badge, matches }) {
+export default function TabBar({ route, go, badge, talkBadge }) {
   return (
     <nav className="tabbar">
       {TABS.map(([id, label, icon]) => {
         const on = route === id
-        const count = id === 'checks' ? badge : 0
+        const count = id === 'checks' ? badge : id === 'talk' ? talkBadge : 0
         return (
           <button key={id} className={`tab ${on ? 'on' : ''}`} onClick={() => go(id)}>
             {on && <motion.span layoutId="tab-glow" className="tab-glow" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}

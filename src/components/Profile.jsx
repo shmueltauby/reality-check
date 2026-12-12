@@ -1,5 +1,7 @@
 import { PROFILES, reasonById } from '../data'
 import { Avatar, Icon } from './ui'
+import { karmaBalance } from '../store'
+import { PEEK_COST } from '../talk'
 
 const LEVELS = [
   [0, 'Fresh Face'],
@@ -29,11 +31,22 @@ export default function Profile({ state, dispatch, openPaywall, go, notify }) {
           <span className="muted">{next ? `${next[0] - state.karma} to ${next[1]}` : 'Max level'}</span>
         </div>
         <div className="bar"><i style={{ width: `${pct}%` }} /></div>
-        <p className="muted small">Earn karma by giving thoughtful reality checks. Higher levels get shown to more people.</p>
+        <p className="muted small">Earn karma by giving reality checks on Swipe and Real Talk. You get more when people open them, and more again when they say it helped.</p>
+        <div className="redeem-row">
+          <span><b>⚡ {karmaBalance(state)}</b> to spend</span>
+          <button
+            className="btn btn-sm btn-dark"
+            disabled={karmaBalance(state) < PEEK_COST}
+            onClick={() => { dispatch({ type: 'redeem' }); notify({ icon: '👁️', text: `Traded ${PEEK_COST} karma for a free peek`, to: 'checks' }) }}
+          >
+            {PEEK_COST} karma → 1 free peek
+          </button>
+        </div>
       </div>
 
       <div className="me-stats">
         <div><b>{state.given.length}</b><span>Checks given</span></div>
+        <button onClick={() => go('talk')}><b>{state.talkGiven.length}</b><span>Real talk ›</span></button>
         <div><b>{state.streak}</b><span>🔥 Streak</span></div>
         <button onClick={() => go('matches')}><b>{state.matches.length}</b><span>Matches ›</span></button>
       </div>

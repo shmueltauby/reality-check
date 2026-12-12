@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useStore } from './store'
+import { useStore, talkEvents, nextTalkDue, karmaBalance } from './store'
+import { requestById } from './talk'
 import Landing from './components/Landing'
 import Onboarding from './components/Onboarding'
 import Discover from './components/Discover'
@@ -8,6 +9,7 @@ import Inbox from './components/Inbox'
 import Matches from './components/Matches'
 import Profile from './components/Profile'
 import MyProfile from './components/MyProfile'
+import RealTalk from './components/RealTalk'
 import Paywall from './components/Paywall'
 import TabBar from './components/TabBar'
 import { Logo } from './components/ui'
@@ -41,11 +43,24 @@ export default function App() {
     return () => clearTimeout(id)
   }, [toast])
 
-  const inApp = ['discover', 'checks', 'matches', 'me', 'profile'].includes(route)
+  // Real Talk activity (answers opened, marked helpful, replies arriving) fires on a timer.
+  useEffect(() => {
+    const next = nextTalkDue(state)
+    if (next == null) return
+    const id = setTimeout(() => {
+      const now = Date.now()
+      const events = talkEvents(state, now, requestById)
+      dispatch({ type: 'talk-tick', now })
+      if (events.length) notify(events[events.length - 1])
+    }, Math.max(0, next - Date.now()) + 60)
+    return () => clearTimeout(id)
+  }, [state.talkGiven, state.asks])
+
+  const inApp = ['discover', 'checks', 'matches', 'me', 'profile', 'talk'].includes(route)
   const needsOnboard = inApp && !state.user
 
   if (route === 'home' || (!inApp && route !== 'start')) {
-    return <Landing onStart={() => go(state.user ? 'profile' : 'start')} onSwipe={() => go(state.user ? 'discover' : 'start')} hasUser={!!state.user} />
+    return <Landing onStart={() => go(state.user ? 'profile' : 'start')} onSwipe={() => go(state.user ? 'discover' : 'start')} onTalk={() => go(state.user ? 'talk' : 'start')} hasUser={!!state.user} />
   }
 
   if (route === 'start' || needsOnboard) {
@@ -61,16 +76,17 @@ export default function App() {
   }
 
   const unseen = state.received.filter((r) => !r.seen).length
+  const talkUnopened = state.asks.reduce((n, k) => n + k.answers.filter((x) => x.arrived && !x.opened).length, 0)
   const openPaywall = () => setPaywall(true)
 
   return (
     <div className="app-shell">
       <aside className="app-side">
         <a href="#/home" className="side-logo"><Logo /></a>
-        <p className="side-copy">Build a new profile here or port yours from Tinder, Hinge or Bumble. Real people tell you why they'd pass — you fix it and get more matches.</p>
+        <p className="side-copy">Build a new profile here or port yours from Tinder, Hinge or Bumble. Real people tell you why they'd pass — you fix it and get more matches. And in Real Talk, get honest advice about friends, vibe, work and life.</p>
         <div className="side-stats">
-          <div><b>{state.karma}</b><span>karma</span></div>
-          <div><b>{state.given.length}</b><span>checks given</span></div>
+          <div><b>{karmaBalance(state)}</b><span>karma</span></div>
+          <div><b>{state.given.length + state.talkGiven.length}</b><span>checks given</span></div>
           <div><b>{state.matches.length}</b><span>matches</span></div>
         </div>
         <p className="side-hint"><kbd>←</kbd> pass &nbsp; <kbd>→</kbd> like &nbsp; <kbd>Space</kbd> next photo</p>
@@ -91,11 +107,12 @@ export default function App() {
               {route === 'checks' && <Inbox state={state} dispatch={dispatch} openPaywall={openPaywall} notify={notify} />}
               {route === 'matches' && <Matches state={state} go={go} />}
               {route === 'profile' && <MyProfile state={state} dispatch={dispatch} notify={notify} go={go} openPaywall={openPaywall} />}
+              {route === 'talk' && <RealTalk state={state} dispatch={dispatch} notify={notify} go={go} />}
               {route === 'me' && <Profile state={state} dispatch={dispatch} openPaywall={openPaywall} go={go} notify={notify} />}
             </motion.div>
           </AnimatePresence>
 
-          <TabBar route={route === 'matches' ? 'me' : route} go={go} badge={unseen} />
+          <TabBar route={route === 'matches' ? 'me' : route} go={go} badge={unseen} talkBadge={talkUnopened} />
 
           <AnimatePresence>
             {paywall && (

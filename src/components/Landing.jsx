@@ -14,6 +14,7 @@ const FAQ = [
   ['Do I have to give you my Tinder / Hinge / Bumble login?', 'Never. Drop in the official data file Tinder, Hinge or Bumble gives every user and we pull your photos, profile text and real match history from it, read on your device. Or add your photos and paste your text yourself. We never ask for a password.'],
   ['Can I make a profile just on Reality Check?', 'Yes. Start fresh and we coach you as you go: bio ideas built from your interests, example answers for every prompt, and a score that updates while you type. Then real swipers test it.'],
   ['Does it actually get me more matches?', 'You get an instant profile score, then real people swipe on your profile and tell you why they\'d pass. Fix the top reasons on your real profile, re-test, and track your matches per week before and after.'],
+  ['Is it only for dating?', 'No. Real Talk is for everything else: making friends, how you come across, work, style, group chats. Ask anonymously and get honest answers from real people, or answer others and earn karma when they open your advice.'],
   ['Is it anonymous?', 'Always. People see the reason and the note — never who wrote it (unless they\'re on Unfiltered, and even then only the profile, never your messages).'],
   ['What stops people being cruel?', 'Every note goes through a kindness filter, and you pick from structured reasons first. Honest is welcome. Mean gets blocked. Repeat offenders lose swiping rights.'],
   ['Why do I have to give a reason?', 'Because a "no" without a reason teaches nobody anything. It takes 3 seconds and you earn karma for it.'],
@@ -112,7 +113,7 @@ function ScannerDemo() {
   )
 }
 
-export default function Landing({ onStart, onSwipe, hasUser }) {
+export default function Landing({ onStart, onSwipe, onTalk, hasUser }) {
   const [faq, setFaq] = useState(0)
   return (
     <div className="landing">
@@ -122,6 +123,7 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
         <div className="nav-links">
           <a href="#how">How it works</a>
           <a href="#scanner">Scanner</a>
+          <a href="#real-talk">Real Talk</a>
           <a href="#truth">The truth</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
@@ -236,6 +238,41 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
         </motion.div>
         <motion.div {...fade} transition={{ ...fade.transition, delay: 0.1 }}>
           <ScannerDemo />
+        </motion.div>
+      </section>
+
+      <section id="real-talk" className="section split rt-section">
+        <motion.div {...fade} className="split-copy">
+          <span className="eyebrow">Real Talk</span>
+          <h2>Not just dating. The truth about anything.</h2>
+          <p>Hard to make friends? People say you come off cold? Stuck at work? Ask real people for an honest take, anonymously if you want. Or give one, and earn karma every time someone opens it.</p>
+          <ul className="checks">
+            <li><Icon name="check" size={18} /> Friends, vibe, work, style, online, life</li>
+            <li><Icon name="check" size={18} /> +5 karma to send, +15 when they open it, +30 if it helps</li>
+            <li><Icon name="check" size={18} /> Trade karma for free peeks at your dating checks</li>
+          </ul>
+          <button className="btn btn-primary btn-lg" onClick={onTalk}>Get real talk <Icon name="arrow" size={18} /></button>
+        </motion.div>
+        <motion.div {...fade} transition={{ ...fade.transition, delay: 0.1 }} className="rt-mock">
+          <div className="rt-mock-ask">
+            <div className="rt-top">
+              <Avatar seed="Noah" size={40} />
+              <div className="rt-who"><b>Noah, 28</b><span>🤝 Friends · 1h ago</span></div>
+            </div>
+            <h4>Why do my friendships fizzle out after a month?</h4>
+            <p>We hang out 2 or 3 times, then it just stops. I'm always the one who texts first. Am I too much?</p>
+          </div>
+          <div className="rt-mock-answer">
+            <Avatar seed="Marisol" size={30} />
+            <div>
+              <b>Marisol</b>
+              <p>Two or three hangouts isn't a friendship yet, it's a trial run. Friendships need repetition without planning.</p>
+              <p className="rt-try"><b>Try this:</b> same climbing night, same 2 people, every week for a month.</p>
+            </div>
+          </div>
+          <motion.div className="rt-mock-toast" initial={{ opacity: 0, y: 14, scale: 0.95 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.7, type: 'spring', stiffness: 260, damping: 20 }}>
+            👀 Noah opened your reality check <b>+15 karma</b>
+          </motion.div>
         </motion.div>
       </section>
 

@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'react'
 import { SEED_RECEIVED, INCOMING_POOL } from './data'
 import { analyzeProfile, tailoredChecks } from './analyze'
+import { TALK_POINTS, PEEK_COST, repliesFor } from './talk'
 
 const KEY = 'reality-check:v1'
 
@@ -21,6 +22,10 @@ export const initialState = () => ({
   history: [], // [{ version, score, at }]
   feedbackFor: [], // versions sent to swipers
   tracker: { before: '', after: '' },
+  karmaSpent: 0, // karma traded for peeks (level is based on total earned)
+  talkGiven: [], // { id, reqId, tone, text, tryThis, at, openAt, opened, willHelp, helpAt, helped }
+  asks: [], // { id, topic, q, context, tone, anon, at, answers: [...] }
+  askCursor: 0,
 })
 
 function reducer(s, a) {
@@ -70,6 +75,42 @@ function reducer(s, a) {
         peekCredits: s.peekCredits + (firstTime ? 1 : 0),
       }
     }
+    case 'talk-answer': {
+      if (s.talkGiven.some((g) => g.reqId === a.reqId)) return s
+      const now = Date.now()
+      const t = a.answer
+      // Better advice (specific, with something to try) is more likely to be marked helpful.
+      const chance = t.text.length >= 90 && t.tryThis.length >= 10 ? 0.9 : t.text.length >= 60 ? 0.5 : 0.15
+      const openAt = now + 6000 + Math.random() * 6000
+      const g = { id: `g-${now}`, reqId: a.reqId, ...t, at: now, openAt, opened: false, willHelp: Math.random() < chance, helpAt: openAt + 7000 + Math.random() * 5000, helped: false }
+      return { ...s, talkGiven: [...s.talkGiven, g], karma: s.karma + TALK_POINTS.send }
+    }
+    case 'talk-ask': {
+      const now = Date.now()
+      const ask = { id: `ask-${now}`, ...a.ask, at: now, answers: repliesFor(a.ask.topic, s.askCursor, now) }
+      return { ...s, asks: [ask, ...s.asks], askCursor: s.askCursor + 1 }
+    }
+    case 'talk-tick': {
+      const now = a.now
+      let karma = s.karma
+      const talkGiven = s.talkGiven.map((g) => {
+        let n = g
+        if (!n.opened && n.openAt <= now) { n = { ...n, opened: true }; karma += TALK_POINTS.opened }
+        if (n.opened && n.willHelp && !n.helped && n.helpAt <= now) { n = { ...n, helped: true }; karma += TALK_POINTS.helpful }
+        return n
+      })
+      const asks = s.asks.map((k) => ({ ...k, answers: k.answers.map((x) => (!x.arrived && x.at <= now ? { ...x, arrived: true } : x)) }))
+      return { ...s, karma, talkGiven, asks }
+    }
+    case 'talk-open':
+    case 'talk-helpful': {
+      const key = a.type === 'talk-open' ? 'opened' : 'helpful'
+      const asks = s.asks.map((k) => (k.id !== a.askId ? k : { ...k, answers: k.answers.map((x) => (x.id === a.ansId ? { ...x, [key]: true } : x)) }))
+      return { ...s, asks }
+    }
+    case 'redeem':
+      if (s.karma - s.karmaSpent < PEEK_COST) return s
+      return { ...s, karmaSpent: s.karmaSpent + PEEK_COST, peekCredits: s.peekCredits + 1 }
     case 'tracker':
       return { ...s, tracker: { ...s.tracker, ...a.tracker } }
     case 'reset-deck':
@@ -97,6 +138,30 @@ export function useStore() {
     } catch {}
   }, [state])
   return [state, dispatch]
+}
+
+export const karmaBalance = (s) => s.karma - (s.karmaSpent || 0)
+
+// Everything in Real Talk that becomes due at `now`, for toasts.
+export function talkEvents(s, now, requestById) {
+  const out = []
+  for (const g of s.talkGiven) {
+    const who = requestById[g.reqId]
+    const name = who?.anon ? 'They' : who?.name || 'They'
+    if (!g.opened && g.openAt <= now) out.push({ icon: '👀', text: `${name} opened your reality check · +${TALK_POINTS.opened} karma`, to: 'talk' })
+    else if (g.opened && g.willHelp && !g.helped && g.helpAt <= now) out.push({ icon: '🙌', text: `${name} found your advice helpful · +${TALK_POINTS.helpful} karma`, to: 'talk' })
+  }
+  for (const k of s.asks) for (const x of k.answers) if (!x.arrived && x.at <= now) out.push({ icon: '📬', text: `${x.name} sent you real talk`, to: 'talk' })
+  return out
+}
+export function nextTalkDue(s) {
+  const due = []
+  for (const g of s.talkGiven) {
+    if (!g.opened) due.push(g.openAt)
+    else if (g.willHelp && !g.helped) due.push(g.helpAt)
+  }
+  for (const k of s.asks) for (const x of k.answers) if (!x.arrived) due.push(x.at)
+  return due.length ? Math.min(...due) : null
 }
 
 export const isUnlocked = (s, id) => s.plan === 'pass' || s.plan === 'unfiltered' || s.revealed.includes(id)
