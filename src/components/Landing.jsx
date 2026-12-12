@@ -15,6 +15,7 @@ const FAQ = [
   ['Can I make a profile just on Reality Check?', 'Yes. Start fresh and we coach you as you go: bio ideas built from your interests, example answers for every prompt, and a score that updates while you type. Then real swipers test it.'],
   ['Does it actually get me more matches?', 'You get an instant profile score, then real people swipe on your profile and tell you why they\'d pass. Fix the top reasons on your real profile, re-test, and track your matches per week before and after.'],
   ['Is it only for dating?', 'No. Real Talk is for everything else: making friends, how you come across, work, style, group chats. Ask anonymously and get honest answers from real people, or answer others and earn karma when they open your advice.'],
+  ['Who sees who sent a message to my link?', 'Nobody, if they sent it anonymously. Senders need a free account, which keeps out spam and bullying, but if they choose anonymous you only see "From a friend". You can still block them, without ever learning who it was.'],
   ['Is it anonymous?', 'Always. People see the reason and the note — never who wrote it (unless they\'re on Unfiltered, and even then only the profile, never your messages).'],
   ['What stops people being cruel?', 'Every note goes through a kindness filter, and you pick from structured reasons first. Honest is welcome. Mean gets blocked. Repeat offenders lose swiping rights.'],
   ['Why do I have to give a reason?', 'Because a "no" without a reason teaches nobody anything. It takes 3 seconds and you earn karma for it.'],
@@ -113,7 +114,7 @@ function ScannerDemo() {
   )
 }
 
-export default function Landing({ onStart, onSwipe, onTalk, hasUser }) {
+export default function Landing({ onStart, onSwipe, onTalk, onLink, hasUser }) {
   const [faq, setFaq] = useState(0)
   return (
     <div className="landing">
@@ -124,6 +125,7 @@ export default function Landing({ onStart, onSwipe, onTalk, hasUser }) {
           <a href="#how">How it works</a>
           <a href="#scanner">Scanner</a>
           <a href="#real-talk">Real Talk</a>
+          <a href="#your-link">Your link</a>
           <a href="#truth">The truth</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
@@ -274,6 +276,43 @@ export default function Landing({ onStart, onSwipe, onTalk, hasUser }) {
           <motion.div className="rt-mock-toast" initial={{ opacity: 0, y: 14, scale: 0.95 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.7, type: 'spring', stiffness: 260, damping: 20 }}>
             👀 Noah opened your reality check <b>+15 karma</b>
           </motion.div>
+        </motion.div>
+      </section>
+
+      <section id="your-link" className="section split link-section">
+        <motion.div {...fade} className="split-copy">
+          <span className="eyebrow">Your link</span>
+          <h2>Ask me anything. Right on your story.</h2>
+          <p>Pick a prompt card, share it to your Instagram Story, and friends answer from your link. They need an account to send, so no trolls, but they choose whether you see their name.</p>
+          <ul className="checks">
+            <li><Icon name="check" size={18} /> 7 prompt cards, or write your own</li>
+            <li><Icon name="check" size={18} /> Friends stay anonymous if they want</li>
+            <li><Icon name="check" size={18} /> Block anyone without learning who they are</li>
+            <li><Icon name="check" size={18} /> Share any message back to your story</li>
+          </ul>
+          <button className="btn btn-primary btn-lg" onClick={onLink}>Get my link <Icon name="arrow" size={18} /></button>
+        </motion.div>
+        <motion.div {...fade} transition={{ ...fade.transition, delay: 0.1 }} className="link-mock">
+          <div className="link-phone">
+            <div className="ml-card">
+              <div className="ml-card-top" style={{ background: 'linear-gradient(135deg, #7B3DFF, #FF3D9A)' }}>
+                <span className="ml-avatar"><img src="./people/maya-face.jpg" alt="" /></span>
+                <span className="ml-handle">@maya.designs</span>
+                <h3>Be honest: what do you really think of me?</h3>
+              </div>
+              <div className="ml-card-body"><span className="ml-placeholder">send me anonymous messages!</span></div>
+            </div>
+            <div className="link-sticker">🔗 REALITYCHECK.LINK</div>
+            <div className="link-arrows">↑ ↑ ↑</div>
+          </div>
+          <div className="link-inbox">
+            {[['New message!', 'From a friend · 2m ago'], ['New message!', 'From a friend · 9m ago'], ['you\'re way funnier than you think', 'From Jordan · 1h ago']].map(([t, s], i) => (
+              <motion.div key={i} className={`ml-row ${i === 2 ? 'read' : ''}`} initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.15 }}>
+                <span className="ml-heart">❤️</span>
+                <span className="ml-row-main"><b>{t}</b><small>{s}</small></span>
+              </motion.div>
+            ))}
+          </div>
         </motion.div>
       </section>
 

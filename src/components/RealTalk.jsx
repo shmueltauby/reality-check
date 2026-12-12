@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { TONES, BLOCKLIST } from '../data'
 import { TOPICS, topicById, TALK_REQUESTS, TALK_POINTS, PEEK_COST, LEADERBOARD, ASK_IDEAS } from '../talk'
@@ -6,6 +6,8 @@ import { karmaBalance, timeAgo } from '../store'
 import { Avatar, Icon } from './ui'
 import { ROOMS } from '../rooms'
 import { GroupsList, CreateRoomSheet, RoomChat } from './Groups'
+import MyLink from './MyLink'
+import { unreadCount } from '../inbox'
 
 const toneOf = (id) => TONES.find((t) => t.id === id)
 const flaggedWord = (t) => BLOCKLIST.find((w) => new RegExp(`\\b${w}`).test(t.toLowerCase()))
@@ -16,11 +18,16 @@ function Who({ anon, name, size = 36 }) {
 }
 
 export default function RealTalk({ state, dispatch, notify, go }) {
-  const [tab, setTab] = useState('give')
+  const [tab, setTab] = useState(() => new URLSearchParams(location.hash.split('?')[1] || '').get('tab') || 'give')
   const [topic, setTopic] = useState('all')
   const [answering, setAnswering] = useState(null)
   const [asking, setAsking] = useState(null) // null | { topic, q }
   const [roomId, setRoomId] = useState(null)
+  useEffect(() => {
+    const on = () => { const t = new URLSearchParams(location.hash.split('?')[1] || '').get('tab'); if (t) setTab(t) }
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
   const [creating, setCreating] = useState(false)
   const rooms = useMemo(() => [...state.myRooms, ...ROOMS], [state.myRooms])
   const openRoom = rooms.find((r) => r.id === roomId)
@@ -67,16 +74,19 @@ export default function RealTalk({ state, dispatch, notify, go }) {
       </div>
 
       <div className="tabs-mini">
-        {[['give', 'Advice'], ['groups', 'Groups'], ['mine', 'My asks']].map(([id, l]) => (
+        {[['link', 'My link'], ['give', 'Advice'], ['groups', 'Groups'], ['mine', 'Asks']].map(([id, l]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
             {l}
             {id === 'mine' && unopened > 0 && <span className="new-pill">{unopened}</span>}
+            {id === 'link' && unreadCount(state) > 0 && <span className="new-pill">{unreadCount(state)}</span>}
             {tab === id && <motion.i layoutId="talk-tab" className="seg-pill" />}
           </button>
         ))}
       </div>
 
-      {tab === 'give' ? (
+      {tab === 'link' ? (
+        <MyLink state={state} dispatch={dispatch} notify={notify} />
+      ) : tab === 'give' ? (
         <>
           <div className="rt-topics">
             <button className={`chip chip-sm ${topic === 'all' ? 'on' : ''}`} onClick={() => setTopic('all')}>All</button>

@@ -31,6 +31,12 @@ export const initialState = () => ({
   joined: {}, // roomId -> { anon, alias, at }
   roomMsgs: {}, // roomId -> [{ id, who, text, at, mine, likes }]
   roomCursor: {}, // roomId -> how many simulated chime-ins have arrived
+  linkPrompt: 'ama', // chosen prompt card for "Your link"
+  linkCustom: '', // custom prompt text (overrides the card's text)
+  linkSince: null,
+  inboxRead: [],
+  inboxDeleted: [],
+  blocked: [], // sender account ids (you block without learning who they are)
 })
 
 export const newRoom = ({ title, topic, about, allowAnon, askId }) => ({
@@ -54,6 +60,19 @@ function reducer(s, a) {
   switch (a.type) {
     case 'onboard':
       return { ...s, user: a.user }
+    case 'account': // fill in username / id for accounts made before links existed
+      if (!s.user) return s
+      return { ...s, user: { ...s.user, username: s.user.username || a.username, id: s.user.id || a.id }, linkSince: s.linkSince || Date.now() }
+    case 'set-username':
+      return { ...s, user: { ...s.user, username: a.username } }
+    case 'link-prompt':
+      return { ...s, linkPrompt: a.id ?? s.linkPrompt, linkCustom: a.custom ?? s.linkCustom }
+    case 'inbox-read':
+      return s.inboxRead.includes(a.id) ? s : { ...s, inboxRead: [...s.inboxRead, a.id] }
+    case 'inbox-delete':
+      return { ...s, inboxDeleted: [...s.inboxDeleted, a.id] }
+    case 'inbox-block':
+      return { ...s, blocked: [...s.blocked, a.fromId], inboxDeleted: [...s.inboxDeleted, a.id] }
     case 'like': {
       const matches = a.match ? [...s.matches, a.id] : s.matches
       return { ...s, index: s.index + 1, liked: [...s.liked, a.id], matches }

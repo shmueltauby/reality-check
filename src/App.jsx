@@ -10,6 +10,8 @@ import Matches from './components/Matches'
 import Profile from './components/Profile'
 import MyProfile from './components/MyProfile'
 import RealTalk from './components/RealTalk'
+import AskLinkPage from './components/AskLinkPage'
+import { parseLink, inboxApi, unreadCount } from './inbox'
 import Paywall from './components/Paywall'
 import TabBar from './components/TabBar'
 import { Logo } from './components/ui'
@@ -56,11 +58,28 @@ export default function App() {
     return () => clearTimeout(id)
   }, [state.talkGiven, state.asks])
 
+  // Your link inbox: re-render when a message lands (other tabs, or this one).
+  const [, setInboxTick] = useState(0)
+  useEffect(() => {
+    let seen = state.user?.username ? inboxApi.list(state.user.username).length : 0
+    return inboxApi.subscribe(() => {
+      setInboxTick((t) => t + 1)
+      const n = state.user?.username ? inboxApi.list(state.user.username).length : 0
+      if (n > seen && !location.hash.startsWith('#/u/')) notify({ icon: '💌', text: 'New message on your link!', to: 'talk?tab=link' })
+      seen = n
+    })
+  }, [state.user?.username])
+
+  if (route.startsWith('u/')) {
+    const link = parseLink()
+    if (link) return <AskLinkPage link={link} state={state} dispatch={dispatch} go={go} />
+  }
+
   const inApp = ['discover', 'checks', 'matches', 'me', 'profile', 'talk'].includes(route)
   const needsOnboard = inApp && !state.user
 
   if (route === 'home' || (!inApp && route !== 'start')) {
-    return <Landing onStart={() => go(state.user ? 'profile' : 'start')} onSwipe={() => go(state.user ? 'discover' : 'start')} onTalk={() => go(state.user ? 'talk' : 'start')} hasUser={!!state.user} />
+    return <Landing onStart={() => go(state.user ? 'profile' : 'start')} onSwipe={() => go(state.user ? 'discover' : 'start')} onTalk={() => go(state.user ? 'talk' : 'start')} onLink={() => go(state.user ? 'talk?tab=link' : 'start')} hasUser={!!state.user} />
   }
 
   if (route === 'start' || needsOnboard) {
@@ -76,7 +95,7 @@ export default function App() {
   }
 
   const unseen = state.received.filter((r) => !r.seen).length
-  const talkUnopened = state.asks.reduce((n, k) => n + k.answers.filter((x) => x.arrived && !x.opened).length, 0)
+  const talkUnopened = state.asks.reduce((n, k) => n + k.answers.filter((x) => x.arrived && !x.opened).length, 0) + unreadCount(state)
   const openPaywall = () => setPaywall(true)
 
   return (
