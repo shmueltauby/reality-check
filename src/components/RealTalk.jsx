@@ -113,6 +113,7 @@ export default function RealTalk({ state, dispatch, notify, go }) {
       <AnimatePresence>
         {answering && (
           <AnswerSheet
+            balance={balance}
             key="answer"
             r={answering}
             onClose={() => setAnswering(null)}
@@ -224,7 +225,7 @@ function Sheet({ children, onClose }) {
   )
 }
 
-function AnswerSheet({ r, onClose, onSend }) {
+function AnswerSheet({ r, balance, onClose, onSend }) {
   const [tone, setTone] = useState(r.tone)
   const [text, setText] = useState('')
   const [tryThis, setTryThis] = useState('')
@@ -274,9 +275,11 @@ function AnswerSheet({ r, onClose, onSend }) {
       </label>
 
       <button className="btn btn-primary btn-block btn-lg" disabled={!ok} onClick={() => onSend({ tone, text: text.trim(), tryThis: tryThis.trim() })}>
-        <Icon name="send" size={18} /> Send real talk <span className="btn-badge">+{TALK_POINTS.send} ⚡</span>
+        <Icon name="send" size={18} /> Send real talk <span className="btn-badge">earn {TALK_POINTS.send} karma</span>
       </button>
-      <p className="muted small rt-center">+{TALK_POINTS.opened} more when {who} opens it, +{TALK_POINTS.helpful} if it helps.</p>
+      <p className="muted small rt-center">
+        You have <b>{balance} ⚡</b> → <b>{balance + TALK_POINTS.send}</b> when you send. Then +{TALK_POINTS.opened} when {who} opens it, +{TALK_POINTS.helpful} if it helps.
+      </p>
     </Sheet>
   )
 }
