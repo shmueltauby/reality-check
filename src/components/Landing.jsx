@@ -248,6 +248,7 @@ export default function Landing({ onStart, onSwipe, onTalk, hasUser }) {
           <p>Hard to make friends? People say you come off cold? Stuck at work? Ask real people for an honest take, anonymously if you want. Or give one, and earn karma every time someone opens it.</p>
           <ul className="checks">
             <li><Icon name="check" size={18} /> Friends, vibe, work, style, online, life</li>
+            <li><Icon name="check" size={18} /> Group chats: join one, or open one on your ask. Stay anonymous where the group allows it</li>
             <li><Icon name="check" size={18} /> +5 karma to send, +15 when they open it, +30 if it helps</li>
             <li><Icon name="check" size={18} /> Trade karma for free peeks at your dating checks</li>
           </ul>

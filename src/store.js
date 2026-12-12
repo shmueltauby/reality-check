@@ -1,7 +1,8 @@
 import { useEffect, useReducer } from 'react'
 import { SEED_RECEIVED, INCOMING_POOL } from './data'
 import { analyzeProfile, tailoredChecks } from './analyze'
-import { TALK_POINTS, PEEK_COST, repliesFor } from './talk'
+import { TALK_POINTS, PEEK_COST, repliesFor, topicById } from './talk'
+import { CHIME_POOL, GROUP_LIKE_KARMA, pickAlias } from './rooms'
 
 const KEY = 'reality-check:v1'
 
@@ -26,6 +27,27 @@ export const initialState = () => ({
   talkGiven: [], // { id, reqId, tone, text, tryThis, at, openAt, opened, willHelp, helpAt, helped }
   asks: [], // { id, topic, q, context, tone, anon, at, answers: [...] }
   askCursor: 0,
+  myRooms: [], // group chats the user started (incl. ones opened on their own asks)
+  joined: {}, // roomId -> { anon, alias, at }
+  roomMsgs: {}, // roomId -> [{ id, who, text, at, mine, likes }]
+  roomCursor: {}, // roomId -> how many simulated chime-ins have arrived
+})
+
+export const newRoom = ({ title, topic, about, allowAnon, askId }) => ({
+  id: `room-${Date.now()}`,
+  emoji: topicById[topic]?.emoji || '💬',
+  topic,
+  title,
+  about: about || (askId ? 'You opened your ask up for a group chat.' : 'A group you started.'),
+  host: 'you',
+  mine: true,
+  askId,
+  members: 1,
+  online: 1,
+  allowAnon,
+  seed: [],
+  pool: CHIME_POOL[topic] || CHIME_POOL.life,
+  createdAt: Date.now(),
 })
 
 function reducer(s, a) {
@@ -87,8 +109,33 @@ function reducer(s, a) {
     }
     case 'talk-ask': {
       const now = Date.now()
-      const ask = { id: `ask-${now}`, ...a.ask, at: now, answers: repliesFor(a.ask.topic, s.askCursor, now) }
-      return { ...s, asks: [ask, ...s.asks], askCursor: s.askCursor + 1 }
+      const { group, allowAnon, ...rest } = a.ask
+      const ask = { id: `ask-${now}`, ...rest, at: now, answers: repliesFor(a.ask.topic, s.askCursor, now) }
+      if (!group) return { ...s, asks: [ask, ...s.asks], askCursor: s.askCursor + 1 }
+      const room = newRoom({ title: ask.q, topic: ask.topic, allowAnon, askId: ask.id })
+      ask.roomId = room.id
+      const me = { anon: !!ask.anon, alias: pickAlias(), at: now }
+      return { ...s, asks: [ask, ...s.asks], askCursor: s.askCursor + 1, myRooms: [room, ...s.myRooms], joined: { ...s.joined, [room.id]: me } }
+    }
+    case 'room-create': {
+      const room = newRoom(a.room)
+      return { ...s, myRooms: [room, ...s.myRooms], joined: { ...s.joined, [room.id]: { anon: !!a.anon, alias: pickAlias(), at: Date.now() } } }
+    }
+    case 'room-join':
+      return { ...s, joined: { ...s.joined, [a.roomId]: { anon: a.anon, alias: a.alias, at: Date.now() } } }
+    case 'room-leave': {
+      const { [a.roomId]: _, ...joined } = s.joined
+      return { ...s, joined }
+    }
+    case 'room-post':
+    case 'room-incoming': {
+      const list = s.roomMsgs[a.roomId] || []
+      const roomCursor = a.type === 'room-incoming' ? { ...s.roomCursor, [a.roomId]: (s.roomCursor[a.roomId] || 0) + 1 } : s.roomCursor
+      return { ...s, roomCursor, roomMsgs: { ...s.roomMsgs, [a.roomId]: [...list, a.msg] } }
+    }
+    case 'room-like': {
+      const list = (s.roomMsgs[a.roomId] || []).map((m) => (m.id === a.msgId ? { ...m, likes: (m.likes || 0) + 1 } : m))
+      return { ...s, karma: s.karma + GROUP_LIKE_KARMA, roomMsgs: { ...s.roomMsgs, [a.roomId]: list } }
     }
     case 'talk-tick': {
       const now = a.now

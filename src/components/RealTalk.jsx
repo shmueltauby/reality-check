@@ -4,6 +4,8 @@ import { TONES, BLOCKLIST } from '../data'
 import { TOPICS, topicById, TALK_REQUESTS, TALK_POINTS, PEEK_COST, LEADERBOARD, ASK_IDEAS } from '../talk'
 import { karmaBalance, timeAgo } from '../store'
 import { Avatar, Icon } from './ui'
+import { ROOMS } from '../rooms'
+import { GroupsList, CreateRoomSheet, RoomChat } from './Groups'
 
 const toneOf = (id) => TONES.find((t) => t.id === id)
 const flaggedWord = (t) => BLOCKLIST.find((w) => new RegExp(`\\b${w}`).test(t.toLowerCase()))
@@ -18,6 +20,10 @@ export default function RealTalk({ state, dispatch, notify, go }) {
   const [topic, setTopic] = useState('all')
   const [answering, setAnswering] = useState(null)
   const [asking, setAsking] = useState(null) // null | { topic, q }
+  const [roomId, setRoomId] = useState(null)
+  const [creating, setCreating] = useState(false)
+  const rooms = useMemo(() => [...state.myRooms, ...ROOMS], [state.myRooms])
+  const openRoom = rooms.find((r) => r.id === roomId)
   const unopened = state.asks.reduce((n, k) => n + k.answers.filter((x) => x.arrived && !x.opened).length, 0)
   const balance = karmaBalance(state)
 
@@ -61,7 +67,7 @@ export default function RealTalk({ state, dispatch, notify, go }) {
       </div>
 
       <div className="tabs-mini">
-        {[['give', 'Give advice'], ['mine', 'My asks']].map(([id, l]) => (
+        {[['give', 'Advice'], ['groups', 'Groups'], ['mine', 'My asks']].map(([id, l]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
             {l}
             {id === 'mine' && unopened > 0 && <span className="new-pill">{unopened}</span>}
@@ -80,7 +86,7 @@ export default function RealTalk({ state, dispatch, notify, go }) {
           </div>
           {list.length === 0 && <p className="muted small pad">No asks in this topic right now. Check back soon.</p>}
           {list.map((r) => (
-            <RequestCard key={r.id} r={r} mine={mineFor(r.id)} onAnswer={() => setAnswering(r)} />
+            <RequestCard key={r.id} r={r} mine={mineFor(r.id)} onAnswer={() => setAnswering(r)} room={ROOMS.find((x) => x.askId === r.id)} onRoom={setRoomId} />
           ))}
           <button className="rt-ask-cta" onClick={() => { setTab('mine'); setAsking({ topic: 'friends', q: '' }) }}>
             <span>🙋</span>
@@ -88,8 +94,10 @@ export default function RealTalk({ state, dispatch, notify, go }) {
             <Icon name="arrow" size={18} />
           </button>
         </>
+      ) : tab === 'groups' ? (
+        <GroupsList state={state} rooms={rooms} onOpen={setRoomId} onCreate={() => setCreating(true)} />
       ) : (
-        <MyAsks state={state} dispatch={dispatch} onAsk={(seed) => setAsking(seed || { topic: 'friends', q: '' })} />
+        <MyAsks state={state} dispatch={dispatch} onAsk={(seed) => setAsking(seed || { topic: 'friends', q: '' })} onRoom={setRoomId} />
       )}
 
       <AnimatePresence>
@@ -105,6 +113,17 @@ export default function RealTalk({ state, dispatch, notify, go }) {
             }}
           />
         )}
+        {creating && (
+          <CreateRoomSheet
+            key="create"
+            onClose={() => setCreating(false)}
+            onCreate={({ room, anon }) => {
+              dispatch({ type: 'room-create', room, anon })
+              setCreating(false)
+              notify({ icon: '👥', text: 'Group created. People will start dropping in.' })
+            }}
+          />
+        )}
         {asking && (
           <AskSheet
             key="ask"
@@ -112,18 +131,21 @@ export default function RealTalk({ state, dispatch, notify, go }) {
             onClose={() => setAsking(null)}
             onPost={(ask) => {
               dispatch({ type: 'talk-ask', ask })
-              notify({ icon: '🙋', text: 'Posted. Real talk usually arrives within minutes.' })
+              notify({ icon: '🙋', text: ask.group ? 'Posted, with a group chat. Real talk usually arrives within minutes.' : 'Posted. Real talk usually arrives within minutes.' })
               setAsking(null)
               setTab('mine')
             }}
           />
         )}
       </AnimatePresence>
+      <AnimatePresence>
+        {openRoom && <RoomChat key={openRoom.id} room={openRoom} state={state} dispatch={dispatch} notify={notify} onClose={() => setRoomId(null)} />}
+      </AnimatePresence>
     </div>
   )
 }
 
-function RequestCard({ r, mine, onAnswer }) {
+function RequestCard({ r, mine, onAnswer, room, onRoom }) {
   const t = topicById[r.topic]
   const [more, setMore] = useState(false)
   const status = !mine ? null : mine.helped ? `Marked helpful 🙌 · +${TALK_POINTS.send + TALK_POINTS.opened + TALK_POINTS.helpful}` : mine.opened ? `Opened 👀 · +${TALK_POINTS.send + TALK_POINTS.opened}` : 'Sent · waiting for them to open it'
@@ -168,6 +190,12 @@ function RequestCard({ r, mine, onAnswer }) {
         </div>
       ) : (
         <button className="rt-lock" onClick={onAnswer}><Icon name="lock" size={13} /> Answer to see what {r.others.length} others said</button>
+      )}
+      {room && (
+        <button className="rt-group-btn" onClick={() => onRoom(room.id)}>
+          <span>💬</span> {r.anon ? 'They' : r.name} opened a group chat <b>· {room.online} chatting now</b>
+          <Icon name="arrow" size={15} />
+        </button>
       )}
     </motion.div>
   )
@@ -249,6 +277,8 @@ function AskSheet({ seed, onClose, onPost }) {
   const [context, setContext] = useState('')
   const [tone, setTone] = useState('honest')
   const [anon, setAnon] = useState(true)
+  const [group, setGroup] = useState(false)
+  const [allowAnon, setAllowAnon] = useState(true)
   const ok = q.trim().length >= 10
   return (
     <Sheet onClose={onClose}>
@@ -284,14 +314,24 @@ function AskSheet({ seed, onClose, onPost }) {
         <span className="rt-switch"><i /></span>
         <div><b>Post anonymously</b><small>{anon ? 'People see “Anonymous”, not your name or photo.' : 'People see your first name and photo.'}</small></div>
       </button>
-      <button className="btn btn-primary btn-block btn-lg" disabled={!ok} onClick={() => onPost({ topic, q: q.trim(), context: context.trim(), tone, anon })}>
+      <button className={`rt-toggle ${group ? 'on' : ''}`} onClick={() => setGroup(!group)}>
+        <span className="rt-switch"><i /></span>
+        <div><b>Open a group chat for it</b><small>{group ? 'People can join and talk it through together.' : 'Off: only private answers.'}</small></div>
+      </button>
+      {group && (
+        <button className={`rt-toggle ${allowAnon ? 'on' : ''}`} onClick={() => setAllowAnon(!allowAnon)}>
+          <span className="rt-switch"><i /></span>
+          <div><b>Let people chime in anonymously</b><small>{allowAnon ? 'Members choose their name or an anonymous alias.' : 'Everyone in the chat uses their first name.'}</small></div>
+        </button>
+      )}
+      <button className="btn btn-primary btn-block btn-lg" disabled={!ok} onClick={() => onPost({ topic, q: q.trim(), context: context.trim(), tone, anon, group, allowAnon })}>
         Post my ask
       </button>
     </Sheet>
   )
 }
 
-function MyAsks({ state, dispatch, onAsk }) {
+function MyAsks({ state, dispatch, onAsk, onRoom }) {
   if (!state.asks.length) {
     return (
       <div className="rt-empty">
@@ -323,6 +363,12 @@ function MyAsks({ state, dispatch, onAsk }) {
             </div>
             <h4>{k.q}</h4>
             {k.context && <p className="rt-ctx open">{k.context}</p>}
+            {k.roomId && (
+              <button className="rt-group-btn" onClick={() => onRoom(k.roomId)}>
+                <span>💬</span> Your group chat <b>· {(state.roomMsgs[k.roomId] || []).length} messages</b>
+                <Icon name="arrow" size={15} />
+              </button>
+            )}
             <div className="rt-replies">
               {arrived.map((x) => (
                 <Reply key={x.id} x={x} onOpen={() => dispatch({ type: 'talk-open', askId: k.id, ansId: x.id })} onHelpful={() => dispatch({ type: 'talk-helpful', askId: k.id, ansId: x.id })} />
