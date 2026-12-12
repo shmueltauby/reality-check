@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from 'react'
 import { SEED_RECEIVED, INCOMING_POOL } from './data'
+import { analyzeProfile, tailoredChecks } from './analyze'
 
 const KEY = 'reality-check:v1'
 
@@ -16,6 +17,10 @@ export const initialState = () => ({
   karma: 0,
   streak: 0,
   incomingCursor: 0,
+  mine: null, // imported profile: { source, photos, bio, prompts, version }
+  history: [], // [{ version, score, at }]
+  feedbackFor: [], // versions sent to swipers
+  tracker: { before: '', after: '' },
 })
 
 function reducer(s, a) {
@@ -47,6 +52,25 @@ function reducer(s, a) {
     case 'reveal':
       if (s.revealed.includes(a.id) || s.peekCredits <= 0) return s
       return { ...s, revealed: [...s.revealed, a.id], peekCredits: s.peekCredits - 1 }
+    case 'profile-save': {
+      const version = (s.mine?.version || 0) + 1
+      const mine = { ...a.profile, version }
+      const { score } = analyzeProfile(mine)
+      return { ...s, mine, history: [...s.history, { version, score, at: Date.now() }] }
+    }
+    case 'feedback-request': {
+      if (!s.mine || s.feedbackFor.includes(s.mine.version)) return s
+      const checks = tailoredChecks(s.mine, analyzeProfile(s.mine))
+      const firstTime = s.feedbackFor.length === 0
+      return {
+        ...s,
+        received: [...checks, ...s.received],
+        feedbackFor: [...s.feedbackFor, s.mine.version],
+        peekCredits: s.peekCredits + (firstTime ? 1 : 0),
+      }
+    }
+    case 'tracker':
+      return { ...s, tracker: { ...s.tracker, ...a.tracker } }
     case 'reset-deck':
       return { ...s, index: 0, liked: [], given: [] }
     case 'reset-all':

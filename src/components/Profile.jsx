@@ -35,7 +35,7 @@ export default function Profile({ state, dispatch, openPaywall, go, notify }) {
       <div className="me-stats">
         <div><b>{state.given.length}</b><span>Checks given</span></div>
         <div><b>{state.streak}</b><span>🔥 Streak</span></div>
-        <div><b>{state.matches.length}</b><span>Matches</span></div>
+        <button onClick={() => go('matches')}><b>{state.matches.length}</b><span>Matches ›</span></button>
       </div>
 
       <button className="plan-card" onClick={openPaywall}>

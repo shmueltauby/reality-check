@@ -7,6 +7,7 @@ import Discover from './components/Discover'
 import Inbox from './components/Inbox'
 import Matches from './components/Matches'
 import Profile from './components/Profile'
+import MyProfile from './components/MyProfile'
 import Paywall from './components/Paywall'
 import TabBar from './components/TabBar'
 import { Logo } from './components/ui'
@@ -40,11 +41,11 @@ export default function App() {
     return () => clearTimeout(id)
   }, [toast])
 
-  const inApp = ['discover', 'checks', 'matches', 'me'].includes(route)
+  const inApp = ['discover', 'checks', 'matches', 'me', 'profile'].includes(route)
   const needsOnboard = inApp && !state.user
 
   if (route === 'home' || (!inApp && route !== 'start')) {
-    return <Landing onStart={() => go(state.user ? 'discover' : 'start')} hasUser={!!state.user} />
+    return <Landing onStart={() => go(state.user ? 'profile' : 'start')} onSwipe={() => go(state.user ? 'discover' : 'start')} hasUser={!!state.user} />
   }
 
   if (route === 'start' || needsOnboard) {
@@ -52,7 +53,7 @@ export default function App() {
       <Onboarding
         onDone={(user) => {
           dispatch({ type: 'onboard', user })
-          go('discover')
+          go('profile')
         }}
         onBack={() => go('home')}
       />
@@ -66,7 +67,7 @@ export default function App() {
     <div className="app-shell">
       <aside className="app-side">
         <a href="#/home" className="side-logo"><Logo /></a>
-        <p className="side-copy">Every left swipe comes with a reason. Every reason makes someone's profile better.</p>
+        <p className="side-copy">Bring your Tinder, Hinge or Bumble profile. Real people tell you why they'd pass — you fix it and get more matches.</p>
         <div className="side-stats">
           <div><b>{state.karma}</b><span>karma</span></div>
           <div><b>{state.given.length}</b><span>checks given</span></div>
@@ -89,11 +90,12 @@ export default function App() {
               {route === 'discover' && <Discover state={state} dispatch={dispatch} notify={notify} go={go} />}
               {route === 'checks' && <Inbox state={state} dispatch={dispatch} openPaywall={openPaywall} notify={notify} />}
               {route === 'matches' && <Matches state={state} go={go} />}
+              {route === 'profile' && <MyProfile state={state} dispatch={dispatch} notify={notify} go={go} openPaywall={openPaywall} />}
               {route === 'me' && <Profile state={state} dispatch={dispatch} openPaywall={openPaywall} go={go} notify={notify} />}
             </motion.div>
           </AnimatePresence>
 
-          <TabBar route={route} go={go} badge={unseen} matches={state.matches.length} />
+          <TabBar route={route === 'matches' ? 'me' : route} go={go} badge={unseen} />
 
           <AnimatePresence>
             {paywall && (

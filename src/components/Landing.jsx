@@ -11,13 +11,15 @@ const fade = {
 }
 
 const FAQ = [
+  ['Do I have to give you my Tinder / Hinge / Bumble login?', 'Never. You add your photos (or screenshots) and paste your bio and prompts yourself. We don\'t connect to your dating accounts and we\'ll never ask for a password.'],
+  ['Does it actually get me more matches?', 'You get an instant profile score, then real people swipe on your profile and tell you why they\'d pass. Fix the top reasons on your real profile, re-test, and track your matches per week before and after.'],
   ['Is it anonymous?', 'Always. People see the reason and the note — never who wrote it (unless they\'re on Unfiltered, and even then only the profile, never your messages).'],
   ['What stops people being cruel?', 'Every note goes through a kindness filter, and you pick from structured reasons first. Honest is welcome. Mean gets blocked. Repeat offenders lose swiping rights.'],
   ['Why do I have to give a reason?', 'Because a "no" without a reason teaches nobody anything. It takes 3 seconds and you earn karma for it.'],
   ['Why is seeing my feedback paid?', 'Free to give, paid to receive. It keeps the lights on, keeps bots out, and makes sure people who unlock feedback actually want the truth.'],
 ]
 
-export default function Landing({ onStart, hasUser }) {
+export default function Landing({ onStart, onSwipe, hasUser }) {
   const [faq, setFaq] = useState(0)
   return (
     <div className="landing">
@@ -30,24 +32,24 @@ export default function Landing({ onStart, hasUser }) {
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
         </div>
-        <button className="btn btn-sm btn-dark" onClick={onStart}>{hasUser ? 'Open app' : 'Get started'}</button>
+        <button className="btn btn-sm btn-dark" onClick={onStart}>{hasUser ? 'Open app' : 'Check my profile'}</button>
       </nav>
 
       <header className="hero">
         <motion.div className="hero-copy" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
           <span className="pill"><span className="dot-live" /> 12,480 reality checks given today</span>
           <h1>
-            Swipe left?<br />
-            <span className="grad-text">Say why.</span>
+            Find out why<br />
+            <span className="grad-text">they swipe left.</span>
           </h1>
           <p className="hero-sub">
-            The dating app where every “no” comes with a reason. Find out what's actually holding your profile back — and fix it before your next match.
+            Bring your Tinder, Hinge or Bumble profile. Real people swipe on it and tell you exactly why they'd pass. Patch it, re-test it, and watch your matches climb.
           </p>
           <div className="hero-ctas">
             <button className="btn btn-primary btn-lg" onClick={onStart}>
-              Start swiping <Icon name="arrow" size={18} />
+              Check my profile — free <Icon name="arrow" size={18} />
             </button>
-            <a className="btn btn-ghost btn-lg" href="#how">See how it works</a>
+            <button className="btn btn-ghost btn-lg" onClick={onSwipe}>Swipe & give feedback</button>
           </div>
           <div className="hero-proof">
             <div className="stack">
@@ -57,27 +59,31 @@ export default function Landing({ onStart, hasUser }) {
             </div>
             <span><b>4.8★</b> from people who can finally handle the truth</span>
           </div>
+          <div className="works-with">
+            <span>Works with your profile from</span>
+            {['Tinder', 'Hinge', 'Bumble', 'any app'].map((a) => <em key={a}>{a}</em>)}
+          </div>
         </motion.div>
 
         <motion.div className="hero-visual" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}>
           <div className="mock-phone">
             <div className="mock-card mock-card-back" style={{ background: `linear-gradient(160deg, ${PROFILES[1].grad[0]}, ${PROFILES[1].grad[1]})` }} />
             <div className="mock-card" style={{ background: `linear-gradient(160deg, ${PROFILES[3].grad[0]}, ${PROFILES[3].grad[1]})` }}>
-              <img src="./people/leo.jpg" alt="" />
+              <img src="./people/jordan-1.jpg" alt="" />
               <div className="mock-card-info">
-                <b>Leo, 29</b>
-                <span>Software engineer, recovering crypto bro</span>
+                <b>Jordan, 30</b>
+                <span>Line cook → aspiring food truck owner</span>
               </div>
               <div className="mock-stamp">NOPE</div>
             </div>
             <div className="mock-sheet">
-              <div className="mock-sheet-title">Why not Leo?</div>
+              <div className="mock-sheet-title">Why not Jordan?</div>
               <div className="mock-chips">
-                <span className="chip on">🚩 Bio red flag</span>
-                <span className="chip">📸 Photos</span>
-                <span className="chip on">🙃 Trying too hard</span>
+                <span className="chip on">📸 Photos</span>
+                <span className="chip">🚩 Bio red flag</span>
+                <span className="chip on">😴 Bio's too short</span>
               </div>
-              <div className="mock-note">“The standing desk thing. Twice.”</div>
+              <div className="mock-note">“Only one photo and it's at night. Show me the food truck!”</div>
             </div>
           </div>
           <motion.div className="float float-1" animate={{ y: [0, -10, 0] }} transition={{ duration: 4, repeat: Infinity }}>
@@ -87,7 +93,7 @@ export default function Landing({ onStart, hasUser }) {
             <span>📸</span> “All group photos”
           </motion.div>
           <motion.div className="float float-3" animate={{ y: [0, -8, 0] }} transition={{ duration: 4.5, repeat: Infinity }}>
-            <span>⚡</span> +20 karma
+            <span>📈</span> Profile score +31
           </motion.div>
         </motion.div>
       </header>
@@ -103,14 +109,14 @@ export default function Landing({ onStart, hasUser }) {
       <section id="how" className="section">
         <motion.div {...fade} className="section-head">
           <span className="eyebrow">How it works</span>
-          <h2>Dating, with receipts.</h2>
-          <p>Ghosting is out. Feedback is in. Three steps, zero guessing.</p>
+          <h2>More matches, with receipts.</h2>
+          <p>Stop guessing why it's not working. Three steps, zero ghosting.</p>
         </motion.div>
         <div className="steps">
           {[
-            ['💘', 'Swipe like normal', 'Right if you\'re into it. Super like if you\'re really into it. Standard stuff.'],
-            ['🧐', 'Left? Explain yourself.', 'Pick a reason, add a note if you\'re feeling brave. It\'s anonymous, takes 3 seconds, and earns you karma.'],
-            ['🔓', 'Unlock your truth', 'See why people passed on you, spot the patterns, and get a profile that actually works.'],
+            ['📲', 'Bring your profile', 'Add your Tinder, Hinge or Bumble photos and paste your bio. Two minutes. Instant profile score. No logins, ever.'],
+            ['🧐', 'Real people reality-check it', 'Swipers see your profile — and every left swipe has to come with a reason. Anonymous, honest, never cruel.'],
+            ['📈', 'Patch it. Get more matches.', 'Fix the top reasons on your real profile, re-test the new version and track your matches before and after.'],
           ].map(([e, t, d], i) => (
             <motion.div key={t} className="step" {...fade} transition={{ ...fade.transition, delay: i * 0.08 }}>
               <span className="step-num">0{i + 1}</span>
@@ -153,8 +159,37 @@ export default function Landing({ onStart, hasUser }) {
         </motion.div>
       </section>
 
+      <section className="section">
+        <motion.div {...fade} className="section-head">
+          <span className="eyebrow">Before / after</span>
+          <h2>Same person. Better profile.</h2>
+          <p>A real-world style patch: three fixes, one re-test, a lot more matches.</p>
+        </motion.div>
+        <div className="ba">
+          <motion.div className="ba-card" {...fade}>
+            <div className="ba-head"><span className="ver">v1</span><b>Score 46</b><em className="bad">2 matches / week</em></div>
+            <ul>
+              <li className="x">2 photos — both with sunglasses</li>
+              <li className="x">“Love to travel, fluent in sarcasm”</li>
+              <li className="x">Prompt answer: “ask me”</li>
+              <li className="x">“No drama please”</li>
+            </ul>
+          </motion.div>
+          <motion.div className="ba-arrow" {...fade}><Icon name="arrow" size={28} /></motion.div>
+          <motion.div className="ba-card good" {...fade} transition={{ ...fade.transition, delay: 0.1 }}>
+            <div className="ba-head"><span className="ver">v2</span><b>Score 84</b><em className="good">9 matches / week</em></div>
+            <ul>
+              <li>5 photos — clear smiling lead + a hobby shot</li>
+              <li>“Got lost in Lisbon for 3 days on purpose. Japan next — tips?”</li>
+              <li>A real story for “Typical Sunday”</li>
+              <li>“Looking for someone easygoing who communicates”</li>
+            </ul>
+          </motion.div>
+        </div>
+      </section>
+
       <section className="section stats">
-        {[['2.4M', 'reality checks given'], ['68%', 'more matches after one profile fix'], ['3 sec', 'average time to give a reason'], ['0', 'tolerance for cruelty']].map(([n, l], i) => (
+        {[['2.4M', 'reality checks given'], ['+68%', 'avg. match lift after fixing the top 3'], ['3 sec', 'average time to give a reason'], ['0', 'tolerance for cruelty']].map(([n, l], i) => (
           <motion.div key={l} className="stat" {...fade} transition={{ ...fade.transition, delay: i * 0.06 }}>
             <b className="grad-text">{n}</b>
             <span>{l}</span>
@@ -224,13 +259,13 @@ export default function Landing({ onStart, hasUser }) {
         <motion.div {...fade} className="cta-box">
           <h2>Ready for your reality check?</h2>
           <p>Your next match is one honest fix away.</p>
-          <button className="btn btn-light btn-lg" onClick={onStart}>Start swiping — it's free <Icon name="arrow" size={18} /></button>
+          <button className="btn btn-light btn-lg" onClick={onStart}>Check my profile — it's free <Icon name="arrow" size={18} /></button>
         </motion.div>
       </section>
 
       <footer className="footer">
         <Logo size="sm" />
-        <span>© {new Date().getFullYear()} Reality Check. Honest, not cruel. Demo app — all people shown are AI-generated and fictional.</span>
+        <span>© {new Date().getFullYear()} Reality Check. Honest, not cruel. Demo app — all people shown are AI-generated and fictional. Not affiliated with Tinder, Hinge or Bumble.</span>
       </footer>
     </div>
   )

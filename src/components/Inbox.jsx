@@ -88,7 +88,7 @@ export default function Inbox({ state, dispatch, openPaywall, notify }) {
                   )}
                   <div className="check-who">
                     <b>{open && state.plan === 'unfiltered' ? r.from : 'Someone'}</b>
-                    <span>{timeAgo(r.at)} · {t.emoji} {t.label}</span>
+                    <span>{timeAgo(r.at)} · {t.emoji} {t.label}{r.about && <em className="about">{r.about}</em>}</span>
                   </div>
                   {!open && <Icon name="lock" size={16} className="lock-i" />}
                 </div>

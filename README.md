@@ -3,6 +3,9 @@
 **Swipe left? Say why.** A dating app where every "no" comes with a reason — and seeing why people passed on you is behind a paywall.
 
 ## Features
+- **Bring your Tinder / Hinge / Bumble profile** — add your photos (or screenshots) and paste your bio + prompts. No logins, ever; everything stays on the device in this demo
+- **Instant profile report** — score out of 100 across photos, bio, prompts and conversation hooks; flags dark / low-res / look-alike photos, clichés, red-flag phrases and lazy prompt answers, each with a concrete fix
+- **Real-swiper feedback loop** — send a version out, get reality checks tailored to its weak spots, patch it, re-test (v1 → v2 → …) and track matches per week before/after
 - **Swipe deck** — drag, buttons, or keyboard (`←` pass, `→` like, `↑` super like, `Space` next photo)
 - **Mandatory "Why not?"** — pick up to 3 reasons, set an honesty level (Gentle / Honest / Brutal), add an optional note
 - **Kindness filter** — honest is welcome, cruel gets blocked

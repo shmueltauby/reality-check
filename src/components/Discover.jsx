@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import { PROFILES, photoFor } from '../data'
+import { PROFILES, photosFor } from '../data'
 import { Avatar, Icon, Logo } from './ui'
 import WhyNotSheet from './WhyNotSheet'
 
@@ -157,7 +157,15 @@ function Card({ p, depth, isTop, cmd, onDone }) {
   const [photo, setPhoto] = useState(0)
   const flying = useRef(false)
   const usedCmd = useRef(cmd)
-  const slides = 3
+  const pics = photosFor(p)
+  // Interleave like a real profile: photo, prompt, photo, prompt...
+  const deck = []
+  const proms = [{ q: p.prompts[0][0], a: p.prompts[0][1] }, { q: p.prompts[1]?.[0] || 'About me', a: p.prompts[1]?.[1] || p.bio, tags: true }]
+  for (let i = 0; i < Math.max(pics.length, proms.length); i++) {
+    if (pics[i]) deck.push({ kind: 'photo', ...pics[i] })
+    if (proms[i]) deck.push({ kind: 'prompt', ...proms[i] })
+  }
+  const slides = deck.length
 
   const fly = async (dir) => {
     if (flying.current) return
@@ -218,6 +226,7 @@ function Card({ p, depth, isTop, cmd, onDone }) {
         }}
         whileTap={isTop ? { cursor: 'grabbing' } : undefined}
       >
+        <span className="card-src">from {p.source}</span>
         <div className="card-bars">
           {Array.from({ length: slides }).map((_, i) => <i key={i} className={i === photo ? 'on' : ''} />)}
         </div>
@@ -227,25 +236,28 @@ function Card({ p, depth, isTop, cmd, onDone }) {
         <motion.div className="stamp stamp-super" style={{ opacity: superO }}>SUPER</motion.div>
 
         <div className="card-slide">
-          <img
-            className={`card-photo ${photo === 0 ? '' : 'card-photo-blur'}`}
-            src={photoFor(p.name)}
-            alt={p.name}
-            draggable={false}
-          />
-          {photo === 1 && (
-            <div className="card-prompt">
-              <span>{p.prompts[0][0]}</span>
-              <p>{p.prompts[0][1]}</p>
-            </div>
-          )}
-          {photo === 2 && (
-            <div className="card-prompt">
-              <span>{p.prompts[1]?.[0] || 'About me'}</span>
-              <p>{p.prompts[1]?.[1] || p.bio}</p>
-              <div className="card-tags">{p.tags.map((t) => <em key={t}>{t}</em>)}</div>
-            </div>
-          )}
+          {(() => {
+            const cur = deck[photo]
+            // Prompt slides sit on a blurred copy of the most recent photo.
+            const bgPic = cur.kind === 'photo' ? cur : [...deck.slice(0, photo)].reverse().find((d) => d.kind === 'photo') || pics[0]
+            return (
+              <>
+                {(cur.kind === 'prompt' || bgPic.square) && (
+                  <img className="card-photo card-photo-blur" src={bgPic.src} alt="" draggable={false} />
+                )}
+                {cur.kind === 'photo' && (
+                  <img className={`card-photo ${cur.square ? 'card-photo-fit' : ''}`} src={cur.src} alt={p.name} draggable={false} />
+                )}
+                {cur.kind === 'prompt' && (
+                  <div className="card-prompt">
+                    <span>{cur.q}</span>
+                    <p>{cur.a}</p>
+                    {cur.tags && <div className="card-tags">{p.tags.map((t) => <em key={t}>{t}</em>)}</div>}
+                  </div>
+                )}
+              </>
+            )
+          })()}
         </div>
 
         <div className="card-info">
