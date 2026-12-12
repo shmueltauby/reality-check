@@ -4,7 +4,8 @@
 
 ## Features
 - **Create a new profile or port one** — start fresh with live coaching (bio ideas from your interests, example prompt answers, a score that updates as you type, a preview of your card), or bring your Tinder / Hinge / Bumble profile by adding photos and pasting your bio + prompts. No logins, ever; everything stays on the device in this demo
-- **Real Tinder import** — drop in the official Tinder data export (zip or JSON). Parsed in the browser with `fflate`: photos, bio, job and interests fill the profile, and daily usage becomes real stats (right swipes, matches per 100 likes, matches never messaged, weekly match trend) plus a pre-filled “before” match rate. Message text, contacts, email and location are ignored. A sample export lives at `public/sample/tinder-data-sample.zip`
+- **Real data import from Tinder, Hinge and Bumble** — drop in the official data export each app gives its users (zip or JSON). Parsed in the browser with `fflate`: photos, bio / prompts, job and interests fill the profile, and activity becomes real stats (likes, matches per 100 likes, matches never messaged, 12-week match trend, Hinge comment rate) plus a pre-filled “before” match rate. Formats are undocumented, so parsing is defensive (Bumble is best-effort). Message text, contacts, email and location are ignored. Sample exports live in `public/sample/`
+- **Landing-page scanner demo** — a looping live scan of sample profiles
 - **Instant profile report** — score out of 100 across photos, bio, prompts and conversation hooks; flags dark / low-res / look-alike photos, clichés, red-flag phrases and lazy prompt answers, each with a concrete fix
 - **Real-swiper feedback loop** — send a version out, get reality checks tailored to its weak spots, patch it, re-test (v1 → v2 → …) and track matches per week before/after
 - **Swipe deck** — drag, buttons, or keyboard (`←` pass, `→` like, `↑` super like, `Space` next photo)

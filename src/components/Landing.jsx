@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useInView } from 'framer-motion'
 import { Logo, Avatar, Icon } from './ui'
 import { PLANS, REASONS, PROFILES } from '../data'
 
@@ -11,7 +11,7 @@ const fade = {
 }
 
 const FAQ = [
-  ['Do I have to give you my Tinder / Hinge / Bumble login?', 'Never. For Tinder, drop in the official data file Tinder gives every user ("Download My Data") and we pull your photos, bio and real swipe & match history from it, read on your device. For other apps, add your photos and paste your text. We never ask for a password.'],
+  ['Do I have to give you my Tinder / Hinge / Bumble login?', 'Never. Drop in the official data file Tinder, Hinge or Bumble gives every user and we pull your photos, profile text and real match history from it, read on your device. Or add your photos and paste your text yourself. We never ask for a password.'],
   ['Can I make a profile just on Reality Check?', 'Yes. Start fresh and we coach you as you go: bio ideas built from your interests, example answers for every prompt, and a score that updates while you type. Then real swipers test it.'],
   ['Does it actually get me more matches?', 'You get an instant profile score, then real people swipe on your profile and tell you why they\'d pass. Fix the top reasons on your real profile, re-test, and track your matches per week before and after.'],
   ['Is it anonymous?', 'Always. People see the reason and the note — never who wrote it (unless they\'re on Unfiltered, and even then only the profile, never your messages).'],
@@ -19,6 +19,98 @@ const FAQ = [
   ['Why do I have to give a reason?', 'Because a "no" without a reason teaches nobody anything. It takes 3 seconds and you earn karma for it.'],
   ['Why is seeing my feedback paid?', 'Free to give, paid to receive. It keeps the lights on, keeps bots out, and makes sure people who unlock feedback actually want the truth.'],
 ]
+
+const SCAN_DEMOS = [
+  { name: 'Sam', app: 'Tinder', photos: ['./sample/1.jpg', './sample/2.jpg'], score: 42, after: 81, issues: [['critical', 'Only 2 photos'], ['critical', 'Red flag: “swipe left if…”'], ['costly', 'Photo 2 is too dark']] },
+  { name: 'Jordan', app: 'Hinge', photos: ['./people/jordan-1.jpg'], score: 58, after: 86, issues: [['critical', 'Only 1 photo'], ['costly', 'Lazy answer: “Tacos”'], ['minor', 'No conversation hook']] },
+  { name: 'Maya', app: 'Bumble', photos: ['./people/maya-1.jpg', './people/maya-2.jpg'], score: 71, after: 92, issues: [['costly', 'Add a full-body shot'], ['minor', 'Cliché: “good vibes only”'], ['tip', 'Your first photo does 80% of the work']] },
+]
+const SCAN_STEPS = ['Scanning your photos', 'Checking lighting & variety', 'Reading your bio for clichés', 'Rating your conversation hooks']
+const SEV_CLASS = { critical: 'sev-3', costly: 'sev-2', minor: 'sev-1', tip: 'sev-0' }
+
+function ScannerDemo() {
+  const ref = useRef(null)
+  const inView = useInView(ref, { amount: 0.35 })
+  const [k, setK] = useState(0)
+  const [step, setStep] = useState(0) // 0..SCAN_STEPS.length while scanning, then results
+  const demo = SCAN_DEMOS[k]
+  const scanning = step < SCAN_STEPS.length
+  useEffect(() => {
+    if (!inView) return
+    const t = setTimeout(() => {
+      if (scanning) setStep(step + 1)
+      else { setStep(0); setK((k + 1) % SCAN_DEMOS.length) }
+    }, scanning ? 700 : 4200)
+    return () => clearTimeout(t)
+  }, [inView, step, k, scanning])
+  const r = 44
+  const c = 2 * Math.PI * r
+  return (
+    <div className="scanner-demo" ref={ref}>
+      <div className="sd-head">
+        <span className="sd-dot" />
+        <b>Profile scan</b>
+        <em>{demo.name} · from {demo.app}</em>
+      </div>
+      <div className="sd-body">
+        <AnimatePresence mode="wait">
+          {scanning ? (
+            <motion.div key={`scan-${k}`} className="sd-scan" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <div className="scan-stack">
+                {demo.photos.slice(0, 3).reverse().map((src, i, a) => (
+                  <div key={src} className="scan-photo" style={{ transform: `rotate(${(i - (a.length - 1)) * -6}deg) translateX(${(i - (a.length - 1)) * -14}px)` }}>
+                    <img src={src} alt="" />
+                  </div>
+                ))}
+                <motion.div className="scan-line" animate={{ top: ['6%', '90%', '6%'] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
+              </div>
+              <ul className="scan-steps">
+                {SCAN_STEPS.map((s, i) => (
+                  <li key={s} className={i < step ? 'done' : i === step ? 'now' : ''}>
+                    <span className="scan-tick">{i < step ? <Icon name="check" size={12} stroke={3.5} /> : i === step ? <span className="spinner dark xs" /> : null}</span>
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          ) : (
+            <motion.div key={`res-${k}`} className="sd-result" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <div className="sd-score">
+                <div className="ring big">
+                  <svg viewBox="0 0 100 100" width="104" height="104">
+                    <defs>
+                      <linearGradient id="sdg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stopColor="#FF3D68" />
+                        <stop offset="1" stopColor="#FF8A3D" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="50" cy="50" r={r} stroke="rgba(60,30,40,.08)" strokeWidth="9" fill="none" />
+                    <motion.circle cx="50" cy="50" r={r} stroke="url(#sdg)" strokeWidth="9" fill="none" strokeLinecap="round" strokeDasharray={c}
+                      initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c - (demo.score / 100) * c }} transition={{ duration: 1, ease: 'easeOut' }} transform="rotate(-90 50 50)" />
+                  </svg>
+                  <b>{demo.score}</b>
+                </div>
+                <div>
+                  <span className="sd-label">Profile score</span>
+                  <p>Fix these 3 and {demo.name} could hit <b className="grad-text">{demo.after}</b></p>
+                </div>
+              </div>
+              <div className="sd-issues">
+                {demo.issues.map(([sev, t], i) => (
+                  <motion.div key={t} className={`issue ${SEV_CLASS[sev]}`} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35 + i * 0.18 }}>
+                    <span className="sev-pill">{sev}</span>
+                    <b>{t}</b>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="sd-dots">{SCAN_DEMOS.map((d, i) => <i key={d.name} className={i === k ? 'on' : ''} />)}</div>
+    </div>
+  )
+}
 
 export default function Landing({ onStart, onSwipe, hasUser }) {
   const [faq, setFaq] = useState(0)
@@ -29,6 +121,7 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
         <Logo />
         <div className="nav-links">
           <a href="#how">How it works</a>
+          <a href="#scanner">Scanner</a>
           <a href="#truth">The truth</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
@@ -115,7 +208,7 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
         </motion.div>
         <div className="steps">
           {[
-            ['📲', 'Build it or port it', 'Create a new profile with live coaching, or import your Tinder data file to pull in your profile and real match history. Hinge & Bumble too. No logins, ever.'],
+            ['📲', 'Build it or port it', 'Create a new profile with live coaching, or import your Tinder, Hinge or Bumble data file to pull in your profile and real match history. No logins, ever.'],
             ['🧐', 'Real people reality-check it', 'Swipers see your profile — and every left swipe has to come with a reason. Anonymous, honest, never cruel.'],
             ['📈', 'Patch it. Get more matches.', 'Fix the top reasons on your real profile, re-test the new version and track your matches before and after.'],
           ].map(([e, t, d], i) => (
@@ -127,6 +220,23 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
             </motion.div>
           ))}
         </div>
+      </section>
+
+      <section id="scanner" className="section split scanner-section">
+        <motion.div {...fade} className="split-copy">
+          <span className="eyebrow">The profile scanner</span>
+          <h2>Your profile, x-rayed in seconds.</h2>
+          <p>Import your Tinder, Hinge or Bumble data, or build a fresh profile here. The scanner checks every photo, line and prompt, then tells you exactly what's costing you matches.</p>
+          <ul className="checks">
+            <li><Icon name="check" size={18} /> Dark, blurry and look-alike photos</li>
+            <li><Icon name="check" size={18} /> Clichés, red flags and lazy prompt answers</li>
+            <li><Icon name="check" size={18} /> Your real match rate from your app's data</li>
+          </ul>
+          <button className="btn btn-primary btn-lg" onClick={onStart}>Scan my profile — free <Icon name="arrow" size={18} /></button>
+        </motion.div>
+        <motion.div {...fade} transition={{ ...fade.transition, delay: 0.1 }}>
+          <ScannerDemo />
+        </motion.div>
       </section>
 
       <section id="truth" className="section split">
