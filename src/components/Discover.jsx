@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import { PROFILES } from '../data'
+import { PROFILES, photoFor } from '../data'
 import { Avatar, Icon, Logo } from './ui'
 import WhyNotSheet from './WhyNotSheet'
 
@@ -227,9 +227,12 @@ function Card({ p, depth, isTop, cmd, onDone }) {
         <motion.div className="stamp stamp-super" style={{ opacity: superO }}>SUPER</motion.div>
 
         <div className="card-slide">
-          {photo === 0 && (
-            <img className="card-img" src={`https://api.dicebear.com/9.x/notionists/svg?seed=${p.name}`} alt={p.name} draggable={false} />
-          )}
+          <img
+            className={`card-photo ${photo === 0 ? '' : 'card-photo-blur'}`}
+            src={photoFor(p.name)}
+            alt={p.name}
+            draggable={false}
+          />
           {photo === 1 && (
             <div className="card-prompt">
               <span>{p.prompts[0][0]}</span>
@@ -284,7 +287,7 @@ function MatchOverlay({ p, me, onClose, onChat }) {
       <p>You and {p.name} passed each other's reality check.</p>
       <div className="match-avatars">
         <motion.div initial={{ x: -80, rotate: -20, opacity: 0 }} animate={{ x: 12, rotate: -8, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.2 }}>
-          <Avatar seed={me?.name || 'you'} grad={['#FF3D68', '#FF8A3D']} size={120} ring />
+          <Avatar self seed={me?.name || 'you'} grad={['#FF3D68', '#FF8A3D']} size={120} ring />
         </motion.div>
         <motion.div initial={{ x: 80, rotate: 20, opacity: 0 }} animate={{ x: -12, rotate: 8, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.25 }}>
           <Avatar seed={p.name} grad={p.grad} size={120} ring />

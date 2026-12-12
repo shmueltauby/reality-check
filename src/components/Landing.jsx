@@ -63,7 +63,7 @@ export default function Landing({ onStart, hasUser }) {
           <div className="mock-phone">
             <div className="mock-card mock-card-back" style={{ background: `linear-gradient(160deg, ${PROFILES[1].grad[0]}, ${PROFILES[1].grad[1]})` }} />
             <div className="mock-card" style={{ background: `linear-gradient(160deg, ${PROFILES[3].grad[0]}, ${PROFILES[3].grad[1]})` }}>
-              <img src={`https://api.dicebear.com/9.x/notionists/svg?seed=Leo`} alt="" />
+              <img src="./people/leo.jpg" alt="" />
               <div className="mock-card-info">
                 <b>Leo, 29</b>
                 <span>Software engineer, recovering crypto bro</span>
@@ -169,7 +169,7 @@ export default function Landing({ onStart, hasUser }) {
         </motion.div>
         <div className="quotes">
           {[
-            ['Turns out 60% of people passed because of my fish photo. Deleted it. Matched 3x more. The fish was holding me back.', 'Daniel, 31', 'Daniel'],
+            ['Turns out 60% of people passed because of my fish photo. Deleted it. Matched 3x more. The fish was holding me back.', 'Daniel, 38', 'Daniel'],
             ['I thought I was too picky. I was actually just too far away. Changed my radius, met my girlfriend in a week.', 'Marisol, 28', 'Marisol'],
             ['The brutal-mode notes are the best $15 I spend every month. Cheaper than therapy and twice as honest.', 'Chris, 26', 'Chris'],
           ].map(([q, n, s], i) => (
@@ -230,7 +230,7 @@ export default function Landing({ onStart, hasUser }) {
 
       <footer className="footer">
         <Logo size="sm" />
-        <span>© {new Date().getFullYear()} Reality Check. Honest, not cruel. Demo app — profiles are fictional.</span>
+        <span>© {new Date().getFullYear()} Reality Check. Honest, not cruel. Demo app — all people shown are AI-generated and fictional.</span>
       </footer>
     </div>
   )

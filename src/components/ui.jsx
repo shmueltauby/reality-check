@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { avatarUrl } from '../data'
+import { avatarUrl, photoFor } from '../data'
 
 export function Logo({ size = 'md' }) {
   return (
@@ -14,8 +14,9 @@ export function Logo({ size = 'md' }) {
   )
 }
 
-export function Avatar({ seed, grad, size = 48, style = 'notionists', className = '', ring }) {
+export function Avatar({ seed, grad, size = 48, style = 'notionists', className = '', ring, self }) {
   const [err, setErr] = useState(false)
+  const photo = !self && photoFor(seed)
   const bg = grad ? `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` : 'linear-gradient(135deg,#f6d3dc,#fbe3cc)'
   return (
     <span
@@ -23,7 +24,7 @@ export function Avatar({ seed, grad, size = 48, style = 'notionists', className 
       style={{ width: size, height: size, background: bg }}
     >
       {!err ? (
-        <img src={avatarUrl(seed, style)} alt="" draggable={false} onError={() => setErr(true)} />
+        <img src={photo || avatarUrl(seed, style)} alt="" draggable={false} onError={() => setErr(true)} className={photo ? 'is-photo' : ''} />
       ) : (
         <b style={{ fontSize: size * 0.4 }}>{seed?.[0]?.toUpperCase()}</b>
       )}

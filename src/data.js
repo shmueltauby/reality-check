@@ -10,6 +10,13 @@ const G = [
   ['#FF7E5F', '#FEB47B'],
 ]
 
+// AI-generated portraits (StyleGAN, thispersondoesnotexist.com). None of these people exist.
+const PHOTO_NAMES = ['maya', 'priya', 'sofia', 'ava', 'zara', 'chloe', 'nina', 'jordan', 'leo', 'marcus', 'noah', 'eli', 'theo', 'riley', 'daniel', 'marisol', 'chris']
+export const photoFor = (name) => {
+  const k = String(name || '').toLowerCase()
+  return PHOTO_NAMES.includes(k) ? `./people/${k}.jpg` : null
+}
+
 export const avatarUrl = (seed, style = 'notionists') =>
   `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}`
 
@@ -64,7 +71,7 @@ export const PROFILES = [
     grad: G[5],
   },
   {
-    id: 'noah', name: 'Noah', age: 32, gender: 'm', job: 'ER nurse. I\'ve seen things.', km: 7,
+    id: 'noah', name: 'Noah', age: 34, gender: 'm', job: 'ER nurse. I\'ve seen things.', km: 7,
     bio: 'Calm in a crisis, panicked at karaoke. Looking for someone who doesn\'t mind 3am pizza after shifts.',
     tags: ['Karaoke', 'Hiking', 'Pizza'],
     prompts: [['Unusual skill', 'Can sleep anywhere, any position, 4 min flat.']],

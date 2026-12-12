@@ -44,7 +44,7 @@ export default function Onboarding({ onDone, onBack }) {
                 <>
                   <h2>First things first.</h2>
                   <p className="muted">What should people call you?</p>
-                  <div className="onboard-avatar"><Avatar seed={name || 'you'} grad={['#FF3D68', '#FF8A3D']} size={88} /></div>
+                  <div className="onboard-avatar"><Avatar self seed={name || 'you'} grad={['#FF3D68', '#FF8A3D']} size={88} /></div>
                   <label className="field">
                     <span>First name</span>
                     <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Alex" maxLength={20} />

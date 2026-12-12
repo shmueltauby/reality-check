@@ -18,4 +18,4 @@ npm install
 npm run dev
 ```
 
-Built with React, Vite and Framer Motion. Deployed to GitHub Pages (`npm run deploy` publishes `dist/` to the `gh-pages` branch). All profiles are fictional; state is saved in your browser.
+Built with React, Vite and Framer Motion. Deployed to GitHub Pages (`npm run deploy` publishes `dist/` to the `gh-pages` branch). All people shown are AI-generated (StyleGAN faces from thispersondoesnotexist.com) and fictional; state is saved in your browser.
