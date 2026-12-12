@@ -11,7 +11,7 @@ const fade = {
 }
 
 const FAQ = [
-  ['Do I have to give you my Tinder / Hinge / Bumble login?', 'Never. You add your photos (or screenshots) and paste your bio and prompts yourself. We don\'t connect to your dating accounts and we\'ll never ask for a password.'],
+  ['Do I have to give you my Tinder / Hinge / Bumble login?', 'Never. For Tinder, drop in the official data file Tinder gives every user ("Download My Data") and we pull your photos, bio and real swipe & match history from it, read on your device. For other apps, add your photos and paste your text. We never ask for a password.'],
   ['Can I make a profile just on Reality Check?', 'Yes. Start fresh and we coach you as you go: bio ideas built from your interests, example answers for every prompt, and a score that updates while you type. Then real swipers test it.'],
   ['Does it actually get me more matches?', 'You get an instant profile score, then real people swipe on your profile and tell you why they\'d pass. Fix the top reasons on your real profile, re-test, and track your matches per week before and after.'],
   ['Is it anonymous?', 'Always. People see the reason and the note — never who wrote it (unless they\'re on Unfiltered, and even then only the profile, never your messages).'],
@@ -115,7 +115,7 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
         </motion.div>
         <div className="steps">
           {[
-            ['📲', 'Build it or port it', 'Create a new profile with bio ideas and prompt tips, or bring your Tinder, Hinge or Bumble one. Instant score. No logins, ever.'],
+            ['📲', 'Build it or port it', 'Create a new profile with live coaching, or import your Tinder data file to pull in your profile and real match history. Hinge & Bumble too. No logins, ever.'],
             ['🧐', 'Real people reality-check it', 'Swipers see your profile — and every left swipe has to come with a reason. Anonymous, honest, never cruel.'],
             ['📈', 'Patch it. Get more matches.', 'Fix the top reasons on your real profile, re-test the new version and track your matches before and after.'],
           ].map(([e, t, d], i) => (

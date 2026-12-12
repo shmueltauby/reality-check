@@ -705,3 +705,43 @@ kbd { font-family: var(--body); font-size: 12px; padding: 2px 7px; border-radius
 .preview-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 .mine-head { flex-wrap: wrap; row-gap: 12px; }
 .mine-head h2 { white-space: nowrap; }
+
+/* ======================= v5: Tinder data import ======================= */
+.auto-tag { font-style: normal; margin-left: auto; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 99px; background: rgba(20, 163, 90, 0.12); color: var(--good); white-space: nowrap; }
+.tx-steps { list-style: none; counter-reset: tx; display: grid; gap: 12px; margin: 18px 0; }
+.tx-steps li { counter-increment: tx; position: relative; padding-left: 40px; }
+.tx-steps li::before { content: counter(tx); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--text); color: #fff; }
+.tx-steps b { display: block; font-size: 15px; }
+.tx-steps span { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+.tx-links { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.tx-links .btn { text-decoration: none; }
+.tx-help { font-size: 13px; font-weight: 600; color: var(--brand); }
+.dropzone { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 16px; margin-bottom: 12px; border-radius: 20px; border: 2px dashed rgba(255, 61, 104, 0.45); background: rgba(255, 61, 104, 0.04); color: var(--brand); transition: all 0.15s; }
+.dropzone:hover, .dropzone.drag { background: rgba(255, 61, 104, 0.09); border-color: var(--brand); }
+.dropzone b { color: var(--text); font-size: 15px; }
+.dropzone small { color: var(--muted); font-size: 13px; }
+.import-switch { margin: -4px 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.found { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 6px 16px; box-shadow: var(--shadow-sm); margin: 16px 0 12px; }
+.found-row { display: grid; grid-template-columns: 78px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; align-items: start; }
+.found-row:last-child { border-bottom: 0; }
+.found-k { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding-top: 2px; }
+.found-v { line-height: 1.45; }
+.found-photos { display: flex; gap: 6px; flex-wrap: wrap; }
+.found-photos img { width: 48px; height: 64px; object-fit: cover; border-radius: 10px; }
+.found-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.found-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; text-align: center; box-shadow: var(--shadow-sm); }
+.found-stats b { display: block; font-family: var(--display); font-size: 22px; }
+.found-stats span { font-size: 11.5px; color: var(--muted); }
+.found-actions { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+.tx-card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 16px; box-shadow: var(--shadow-sm); margin-bottom: 12px; }
+.tx-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.tx-head h4 { font-size: 17px; }
+.tx-head span { font-size: 12px; color: var(--muted); }
+.tx-card .found-stats div { box-shadow: none; background: var(--surface-2); border: 0; }
+.spark { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 4px; }
+.spark i { flex: 1; border-radius: 4px 4px 2px 2px; background: var(--grad); opacity: 0.85; min-height: 3px; }
+.spark-label { display: block; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.tx-insights { display: grid; gap: 8px; margin-top: 14px; }
+.tx-insights .issue { box-shadow: none; background: var(--surface-2); border-top: 0; border-right: 0; border-bottom: 0; }
+.tx-card .found-stats { grid-template-columns: 1fr 1fr; }
+.tx-help { white-space: nowrap; }

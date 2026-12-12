@@ -56,7 +56,8 @@ function reducer(s, a) {
       const version = (s.mine?.version || 0) + 1
       const mine = { ...a.profile, version }
       const { score } = analyzeProfile(mine)
-      return { ...s, mine, history: [...s.history, { version, score, at: Date.now() }] }
+      const tracker = !s.tracker.before && mine.stats?.perWeek ? { ...s.tracker, before: String(Math.max(1, Math.round(mine.stats.perWeek))) } : s.tracker
+      return { ...s, mine, tracker, history: [...s.history, { version, score, at: Date.now() }] }
     }
     case 'feedback-request': {
       if (!s.mine || s.feedbackFor.includes(s.mine.version)) return s

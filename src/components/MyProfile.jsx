@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { SOURCES, PROMPT_QUESTIONS, PROMPT_HINTS, INTERESTS, bioIdeas, analyzeProfile, readPhoto } from '../analyze'
 import { Icon } from './ui'
+import { readTinderExport, tinderInsights, TINDER_REQUEST_URL, TINDER_HELP_URL } from '../importers'
 
 const srcLabel = (id) => SOURCES.find((s) => s.id === id)?.label || 'your app'
 
@@ -55,6 +56,9 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
   const [job, setJob] = useState(initial?.job || '')
   const [interests, setInterests] = useState(initial?.interests || [])
   const [ideaSeed, setIdeaSeed] = useState(null)
+  const [stats, setStats] = useState(initial?.stats || null)
+  const [mode, setMode] = useState('manual') // tinder: 'file' (export upload) | 'found' (summary) | 'manual'
+  const [found, setFound] = useState(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const fileRef = useRef(null)
@@ -63,6 +67,7 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
 
   const pickSource = (id) => {
     setSource(id)
+    setMode(id === 'tinder' && !initial ? 'file' : 'manual')
     if (!initial) {
       const n = SOURCES.find((s) => s.id === id).prompts
       setPrompts(PROMPT_QUESTIONS.slice(0, n).map((q) => ({ q, a: '' })))
@@ -134,6 +139,7 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
                   <motion.button key={s.id} whileTap={{ scale: 0.97 }} className={`source ${source === s.id ? 'on' : ''}`} onClick={() => pickSource(s.id)}>
                     <span className={`source-mark src-${s.id}`}>{s.label[0]}</span>
                     <b>{s.label}</b>
+                    {s.id === 'tinder' && <em className="auto-tag">Auto-import</em>}
                   </motion.button>
                 ))}
               </div>
@@ -147,7 +153,26 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
             </>
           )}
 
-          {step === 1 && (
+          {step === 1 && source === 'tinder' && mode === 'file' && (
+            <TinderImport
+              onFound={(res) => {
+                setPhotos(res.profile.photos)
+                setBio(res.profile.bio)
+                setJob(res.profile.job)
+                setInterests(res.profile.interests)
+                setStats(res.profile.stats)
+                setFound(res)
+                setMode('found')
+              }}
+              onManual={() => setMode('manual')}
+            />
+          )}
+
+          {step === 1 && source === 'tinder' && mode === 'found' && found && (
+            <TinderFound found={found} onContinue={() => setStep(2)} onEditPhotos={() => setMode('manual')} onRedo={() => setMode('file')} />
+          )}
+
+          {step === 1 && (source !== 'tinder' || mode === 'manual') && (
             <>
               <span className="eyebrow-sm brand">{isNew ? 'New profile' : label} · Step 1 of 2</span>
               <h2 className="wiz-title">{isNew ? 'Add your best photos' : 'Add your photos'}</h2>
@@ -171,6 +196,11 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
               {err && <p className="err">{err}</p>}
               <p className="hint"><Icon name="info" size={14} /> Tip: 4–6 photos get about 2× more likes than 1–3.</p>
+              {source === 'tinder' && (
+                <button className="btn btn-text btn-block btn-sm import-switch" onClick={() => setMode('file')}>
+                  <Icon name="download" size={15} /> Import from your Tinder data file instead
+                </button>
+              )}
               <button className="btn btn-primary btn-block btn-lg" onClick={() => setStep(2)} disabled={!photos.length || busy}>
                 Continue
               </button>
@@ -242,7 +272,7 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
               <button
                 className="btn btn-primary btn-block btn-lg"
                 disabled={!photos.length}
-                onClick={() => onSubmit({ source, photos, bio: bio.trim(), prompts, job: job.trim(), interests })}
+                onClick={() => onSubmit({ source, photos, bio: bio.trim(), prompts, job: job.trim(), interests, stats })}
               >
                 <Icon name="sparkle" size={18} /> {isNew && !initial ? 'Create my profile' : 'Run my reality check'}
               </button>
@@ -253,6 +283,118 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
     </div>
   )
 }
+
+/* ---------------------------------------------------------------- Tinder data import */
+
+function TinderImport({ onFound, onManual }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [drag, setDrag] = useState(false)
+  const ref = useRef(null)
+  const run = async (files) => {
+    if (!files?.length) return
+    setErr('')
+    setBusy(true)
+    try {
+      onFound(await readTinderExport([...files]))
+    } catch (e) {
+      setErr(e.message || 'Something went wrong reading that file.')
+    }
+    setBusy(false)
+  }
+  const sample = async () => {
+    const blob = await fetch('./sample/tinder-data-sample.zip').then((r) => r.blob())
+    run([new File([blob], 'tinder-data-sample.zip', { type: 'application/zip' })])
+  }
+  return (
+    <>
+      <span className="eyebrow-sm brand">Tinder · Auto-import</span>
+      <h2 className="wiz-title">Import your Tinder profile</h2>
+      <p className="muted">Tinder gives every user a copy of their data. Drop it here and we pull in your photos, bio and your real swipe & match history.</p>
+      <ol className="tx-steps">
+        <li>
+          <b>Request your data from Tinder</b>
+          <span>Log in to Tinder's “Download My Data” page and enter the email where you want the link.</span>
+          <div className="tx-links">
+            <a className="btn btn-sm btn-dark" href={TINDER_REQUEST_URL} target="_blank" rel="noopener noreferrer">Open Tinder's data page <Icon name="arrow" size={14} /></a>
+            <a className="tx-help" href={TINDER_HELP_URL} target="_blank" rel="noopener noreferrer">Tinder's guide</a>
+          </div>
+        </li>
+        <li>
+          <b>Download the zip from Tinder's email</b>
+          <span>It usually arrives within a few days. The link expires quickly, so grab it when it lands.</span>
+        </li>
+        <li>
+          <b>Drop it here</b>
+          <span>The .zip as-is, or the .json file inside it plus your photos.</span>
+        </li>
+      </ol>
+      <button
+        className={`dropzone ${drag ? 'drag' : ''}`}
+        onClick={() => ref.current?.click()}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true) }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); run(e.dataTransfer.files) }}
+        disabled={busy}
+      >
+        {busy ? (
+          <><span className="spinner dark" /><b>Reading your Tinder data…</b></>
+        ) : (
+          <><Icon name="download" size={26} /><b>Drop your Tinder data here</b><small>or tap to choose the .zip</small></>
+        )}
+      </button>
+      <input ref={ref} type="file" accept=".zip,.json,application/zip,application/json,image/*" multiple hidden onChange={(e) => { run(e.target.files); e.target.value = '' }} />
+      {err && <p className="err">{err}</p>}
+      <div className="privacy">
+        <Icon name="shield" size={18} />
+        <span>Read on your device. Nothing is uploaded. We keep your photos, bio and totals only. Your messages, matches' details, email and location are never read or stored.</span>
+      </div>
+      <button className="btn btn-text btn-block btn-sm" onClick={sample} disabled={busy}>Try it with a sample Tinder export</button>
+      <button className="btn btn-text btn-block btn-sm" onClick={onManual} disabled={busy}>Don't want to wait? Add photos & text manually</button>
+    </>
+  )
+}
+
+function TinderFound({ found, onContinue, onEditPhotos, onRedo }) {
+  const { profile: p, meta } = found
+  const s = p.stats
+  return (
+    <>
+      <span className="eyebrow-sm brand">Tinder · Imported</span>
+      <h2 className="wiz-title">Got it{meta.name ? `, ${meta.name}` : ''} 👋</h2>
+      <p className="muted">Here's what we pulled from your Tinder data. You can edit anything in the next step.</p>
+      <div className="found">
+        <div className="found-row">
+          <span className="found-k">Photos</span>
+          {p.photos.length ? (
+            <div className="found-photos">{p.photos.map((ph, i) => <img key={i} src={ph.src} alt="" />)}</div>
+          ) : (
+            <span className="found-v muted">None found{meta.skippedPhotos ? ` (${meta.skippedPhotos} in a format we can't read)` : ''}. Add them next.</span>
+          )}
+        </div>
+        <div className="found-row"><span className="found-k">Bio</span><span className="found-v">{p.bio || <em className="muted">Empty</em>}</span></div>
+        {p.job && <div className="found-row"><span className="found-k">Job</span><span className="found-v">{p.job}</span></div>}
+        {p.interests.length > 0 && <div className="found-row"><span className="found-k">Interests</span><span className="found-v">{p.interests.join(' · ')}</span></div>}
+        {meta.school && <div className="found-row"><span className="found-k">School</span><span className="found-v">{meta.school}</span></div>}
+      </div>
+      {s && (
+        <div className="found-stats">
+          <div><b>{s.likes.toLocaleString()}</b><span>right swipes</span></div>
+          <div><b>{s.matches.toLocaleString()}</b><span>matches</span></div>
+          <div><b>{s.likes ? ((s.matches / s.likes) * 100).toFixed(1) : '0'}</b><span>per 100 likes</span></div>
+        </div>
+      )}
+      {s && <p className="hint"><Icon name="info" size={14} /> Activity from {fmtDate(s.first)} to {fmtDate(s.last)}. We'll use it as your “before” match rate.</p>}
+      <button className="btn btn-primary btn-block btn-lg" onClick={p.photos.length ? onContinue : onEditPhotos}>{p.photos.length ? 'Looks right, continue' : 'Add photos'}</button>
+      <div className="found-actions">
+        <button className="btn btn-text btn-sm" onClick={onEditPhotos}>Edit photos</button>
+        <button className="btn btn-text btn-sm" onClick={onRedo}>Use a different file</button>
+      </div>
+    </>
+  )
+}
+
+const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 /* ---------------------------------------------------------------- Analyzing */
 
@@ -314,7 +456,7 @@ function Report({ state, dispatch, notify, go, onPatch }) {
     <div className="mine scroll">
       <header className="mine-head">
         <div>
-          <span className="eyebrow-sm">{p.source === 'rc' ? 'Your Reality Check profile' : `Ported from ${label}`}</span>
+          <span className="eyebrow-sm">{p.source === 'rc' ? 'Your Reality Check profile' : p.stats ? `Imported from your ${label} data` : `Ported from ${label}`}</span>
           <h2>Profile report <span className="ver">v{p.version}</span></h2>
         </div>
         <div className="mine-actions">
@@ -340,6 +482,8 @@ function Report({ state, dispatch, notify, go, onPatch }) {
           <p>Fix the top 3 and you could get up to <b className="grad-text">+{r.potential}% more matches</b> on {label}.</p>
         </div>
       </div>
+
+      {p.stats && <TinderStats stats={p.stats} />}
 
       {state.history.length > 1 && (
         <div className="versions">
@@ -415,6 +559,42 @@ function Report({ state, dispatch, notify, go, onPatch }) {
       {preview && <PreviewCard profile={p} user={state.user} onClose={() => setPreview(false)} onEdit={() => { setPreview(false); onPatch() }} />}
     </AnimatePresence>
     </>
+  )
+}
+
+function TinderStats({ stats: s }) {
+  const max = Math.max(1, ...s.weekly)
+  const insights = tinderInsights(s)
+  return (
+    <div className="tx-card">
+      <div className="tx-head">
+        <h4>Your real Tinder numbers</h4>
+        <span>{fmtDate(s.first)} – {fmtDate(s.last)}</span>
+      </div>
+      <div className="found-stats">
+        <div><b>{s.likes.toLocaleString()}</b><span>right swipes</span></div>
+        <div><b>{s.matches.toLocaleString()}</b><span>matches</span></div>
+        <div><b>{s.likes ? ((s.matches / s.likes) * 100).toFixed(1) : '0'}</b><span>per 100 likes</span></div>
+        {s.threads > 0 && <div><b>{s.messaged}/{s.threads}</b><span>matches messaged</span></div>}
+      </div>
+      <div className="spark" aria-label="Matches per week, last 12 weeks of activity">
+        {s.weekly.map((v, i) => (
+          <motion.i key={i} initial={{ height: 0 }} animate={{ height: `${Math.max(4, (v / max) * 100)}%` }} transition={{ delay: i * 0.03 }} title={`${v} matches`} />
+        ))}
+      </div>
+      <small className="spark-label">Matches per week · last 12 weeks of activity</small>
+      {insights.length > 0 && (
+        <div className="tx-insights">
+          {insights.map((it) => (
+            <div key={it.title} className={`issue sev-${it.sev}`}>
+              <span className="sev-pill">From your data</span>
+              <b>{it.title}</b>
+              <p>{it.fix}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
