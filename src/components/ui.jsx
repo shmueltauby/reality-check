@@ -16,7 +16,7 @@ export function Logo({ size = 'md' }) {
 
 export function Avatar({ seed, grad, size = 48, style = 'notionists', className = '', ring }) {
   const [err, setErr] = useState(false)
-  const bg = grad ? `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` : 'linear-gradient(135deg,#2a2a38,#1a1a24)'
+  const bg = grad ? `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` : 'linear-gradient(135deg,#f6d3dc,#fbe3cc)'
   return (
     <span
       className={`avatar ${ring ? 'avatar-ring' : ''} ${className}`}

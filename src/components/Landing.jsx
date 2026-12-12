@@ -30,7 +30,7 @@ export default function Landing({ onStart, hasUser }) {
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
         </div>
-        <button className="btn btn-sm btn-light" onClick={onStart}>{hasUser ? 'Open app' : 'Get started'}</button>
+        <button className="btn btn-sm btn-dark" onClick={onStart}>{hasUser ? 'Open app' : 'Get started'}</button>
       </nav>
 
       <header className="hero">

@@ -82,7 +82,7 @@ export default function Inbox({ state, dispatch, openPaywall, notify }) {
               >
                 <div className="check-top">
                   {open && state.plan === 'unfiltered' ? (
-                    <Avatar seed={r.from} size={36} grad={['#3a3a50', '#24243a']} />
+                    <Avatar seed={r.from} size={36} grad={['#f6d3dc', '#fbe3cc']} />
                   ) : (
                     <span className="anon">?</span>
                   )}
@@ -179,7 +179,7 @@ function Ring({ value }) {
             <stop offset="1" stopColor="#FF8A3D" />
           </linearGradient>
         </defs>
-        <circle cx="40" cy="40" r={r} stroke="rgba(255,255,255,.08)" strokeWidth="8" fill="none" />
+        <circle cx="40" cy="40" r={r} stroke="rgba(60,30,40,.08)" strokeWidth="8" fill="none" />
         <motion.circle
           cx="40" cy="40" r={r} stroke="url(#rg)" strokeWidth="8" fill="none" strokeLinecap="round"
           strokeDasharray={c}
