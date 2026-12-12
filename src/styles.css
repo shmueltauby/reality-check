@@ -1008,7 +1008,6 @@ kbd { font-family: var(--body); font-size: 12px; padding: 2px 7px; border-radius
 .al-send:disabled { opacity: 0.45; }
 .al-fine { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 12px; font-size: 12.5px; color: rgba(255, 255, 255, 0.9); text-align: center; flex-wrap: wrap; }
 .al-fine.center { color: var(--muted); }
-.al-preview { margin-top: 14px; font-size: 12px; color: rgba(255, 255, 255, 0.85); text-align: center; line-height: 1.45; background: rgba(0, 0, 0, 0.12); border-radius: 12px; padding: 8px 12px; }
 .al-sent { text-align: center; color: #fff; padding-top: 40px; }
 .al-sent-emoji { font-size: 72px; display: block; }
 .al-sent h2 { font-size: 48px; font-weight: 800; margin: 8px 0; }
@@ -1044,3 +1043,5 @@ kbd { font-family: var(--body); font-size: 12px; padding: 2px 7px; border-radius
   .link-phone { margin-left: 10px; }
   .link-inbox { right: -40px; bottom: -10px; width: 240px; }
 }
+.ml-setup { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 16px; color: var(--muted); font-weight: 600; text-align: center; }
+.ml-setup .spinner { border-color: var(--surface-3); border-top-color: var(--brand); }

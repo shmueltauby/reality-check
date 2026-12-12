@@ -1,9 +1,7 @@
 // "Your link": an anonymous Q&A link people share to their Instagram Story (NGL-style).
 // Senders need an account (keeps it free of spam and bullying) but can stay anonymous to the owner.
 //
-// Storage: in this preview, messages live in this browser's localStorage, so a link only
-// delivers to an inbox on the same device. `inboxApi` is the one place to swap in a real
-// backend (e.g. Supabase) so links work across phones.
+// Messages, accounts and blocks live in Supabase (see `inboxApi` below).
 
 export const PROMPTS = [
   { id: 'ama', text: 'Ask me anything!', theme: ['#FF3D68', '#FF8A3D'] },
@@ -34,7 +32,6 @@ export const TEAM_MESSAGES = [
 
 export const USERNAME_RE = /^[a-z0-9_.]{3,20}$/
 export const suggestUsername = (name) => `${(name || 'user').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || 'user'}${10 + Math.floor(Math.random() * 90)}`
-export const newId = () => `u_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
 
 const base = () => `${location.origin}${location.pathname}`
 export function linkFor(user, prompt) {
@@ -52,38 +49,77 @@ export function parseLink(hash = location.hash) {
   return { username: decodeURIComponent(m[1]).toLowerCase(), name: (q.get('n') || '').slice(0, 20), prompt: t ? { ...p, text: t, custom: true } : p }
 }
 
-// ---------------------------------------------------------------- storage
+// ---------------------------------------------------------------- server (Supabase)
+// The publishable key is meant to ship in the browser: the tables can't be read directly,
+// and every function checks the account's secret before reading or changing anything.
+const API = 'https://auhmomlvfkylfjopzyrf.supabase.co/rest/v1/rpc/'
+const KEY = 'sb_publishable_uqd_qZHgqnLRLRZVGFNnUw_vcQaws0e'
 
-const OUTBOX = 'reality-check:outbox'
-const read = () => {
-  try { return JSON.parse(localStorage.getItem(OUTBOX)) || [] } catch { return [] }
+async function rpc(fn, args) {
+  let res
+  try {
+    res = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
+  } catch {
+    throw new Error('offline')
+  }
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(data?.message || 'server_error')
+  return data
 }
-const listeners = new Set()
+
+const ERRORS = {
+  username_taken: 'That username is taken. Try another one.',
+  rate_limited: 'Slow down a little. Try again in a bit.',
+  no_such_user: "This link doesn't exist anymore.",
+  not_signed_in: "Your account on this device couldn't be found.",
+  offline: "You're offline. Check your connection and try again.",
+}
+export const errorText = (e) => ERRORS[e?.message] || 'Something went wrong. Try again.'
+
+const auth = (u) => ({ p_id: u.id, p_secret: u.secret })
+
 export const inboxApi = {
-  mode: 'local',
-  async send(msg) {
-    const all = read()
-    all.push(msg)
-    localStorage.setItem(OUTBOX, JSON.stringify(all.slice(-500)))
-    listeners.forEach((f) => f())
+  createAccount: ({ name, username, age }) => rpc('create_account', { p_name: name.trim().slice(0, 20), p_username: username, p_age: Number(age) }),
+  setUsername: (u, username) => rpc('set_username', { ...auth(u), p_username: username }),
+  profile: (username) => rpc('get_profile', { p_username: username }),
+  send: (u, m) => rpc('send_message', { p_from: u.id, p_secret: u.secret, p_to_username: m.to, p_body: m.text, p_anon: m.anon, p_prompt_id: m.promptId, p_prompt_text: m.promptText }),
+  async fetch(u) {
+    const rows = await rpc('get_inbox', auth(u))
+    return rows.map((r) => ({ id: r.id, text: r.body, promptId: r.prompt_id, promptText: r.prompt_text, anon: r.anon, test: r.test, fromName: r.from_name, fromUsername: r.from_username, at: Date.parse(r.created_at) }))
   },
-  list(username) {
-    return read().filter((m) => m.to === username)
-  },
-  subscribe(fn) {
-    const onStorage = (e) => e.key === OUTBOX && fn()
-    listeners.add(fn)
-    window.addEventListener('storage', onStorage)
-    return () => { listeners.delete(fn); window.removeEventListener('storage', onStorage) }
-  },
+  remove: (u, id) => rpc('delete_message', { ...auth(u), p_message: id }),
+  block: (u, id) => rpc('block_sender', { ...auth(u), p_message: id }),
 }
+
+// Every profile gets a server account (no password: this device keeps a secret key).
+let pending = null
+export function ensureAccount(user, dispatch) {
+  if (!user) return Promise.reject(new Error('not_signed_in'))
+  if (user.secret) return Promise.resolve(user)
+  if (pending) return pending
+  pending = (async () => {
+    let username = user.username && USERNAME_RE.test(user.username) ? user.username : suggestUsername(user.name)
+    for (let i = 0; i < 6; i++) {
+      try {
+        const acc = await inboxApi.createAccount({ name: user.name, username, age: user.age })
+        dispatch({ type: 'account', ...acc })
+        return { ...user, ...acc }
+      } catch (e) {
+        if (e.message !== 'username_taken') throw e
+        username = suggestUsername(user.name)
+      }
+    }
+    throw new Error('username_taken')
+  })().finally(() => { pending = null })
+  return pending
+}
+
+export const refreshInbox = () => window.dispatchEvent(new Event('rc-inbox-refresh'))
 
 export function inboxFor(state) {
-  const u = state.user?.username
-  if (!u) return []
+  if (!state.user?.secret) return []
   const hidden = new Set(state.inboxDeleted || [])
-  const blocked = new Set(state.blocked || [])
-  const real = inboxApi.list(u).filter((m) => !hidden.has(m.id) && !blocked.has(m.fromId))
+  const real = (state.inbox || []).filter((m) => !hidden.has(m.id))
   const team = TEAM_MESSAGES.filter((m) => !hidden.has(m.id)).map((m) => ({ ...m, at: (state.linkSince || Date.now()) + m.at }))
   return [...real, ...team].sort((a, b) => b.at - a.at)
 }

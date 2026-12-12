@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { PROMPTS, promptById, USERNAME_RE, suggestUsername, newId, linkFor, inboxFor, inboxApi, storyImage, shareImage } from '../inbox'
+import { PROMPTS, promptById, USERNAME_RE, linkFor, inboxFor, inboxApi, ensureAccount, errorText, refreshInbox, storyImage, shareImage } from '../inbox'
 import { timeAgo } from '../store'
 import { Avatar, Icon } from './ui'
 
@@ -34,10 +34,20 @@ export default function MyLink({ state, dispatch, notify }) {
   const [busy, setBusy] = useState(false)
   const [howTo, setHowTo] = useState(false)
 
-  useEffect(() => {
-    if (state.user && (!user.username || !user.id || !state.linkSince)) dispatch({ type: 'account', username: suggestUsername(user.name), id: newId() })
-  }, [])
-  if (!user.username) return null
+  const [setupErr, setSetupErr] = useState(null)
+  const setup = () => {
+    setSetupErr(null)
+    if (state.user && !user.secret) ensureAccount(state.user, dispatch).catch((e) => setSetupErr(errorText(e)))
+  }
+  useEffect(setup, [user.secret])
+  useEffect(() => { if (user.secret) refreshInbox() }, [])
+  if (!user.secret) {
+    return (
+      <div className="ml-setup">
+        {setupErr ? <><p>{setupErr}</p><button className="btn btn-sm btn-dark" onClick={setup}>Try again</button></> : <><span className="spinner" /> Setting up your link…</>}
+      </div>
+    )
+  }
 
   const link = linkFor(user, prompt)
   const messages = inboxFor(state)
@@ -130,13 +140,19 @@ export default function MyLink({ state, dispatch, notify }) {
           <div className="ml-user-edit">
             <span>@</span>
             <input value={nameEdit} onChange={(e) => setNameEdit(e.target.value.toLowerCase().slice(0, 20))} />
-            <button className="btn btn-sm btn-dark" disabled={!USERNAME_RE.test(nameEdit)} onClick={() => { dispatch({ type: 'set-username', username: nameEdit }); setNameEdit(null); notify({ icon: '✅', text: 'Username updated. Share your new link, the old one stops working.' }) }}>Save</button>
+            <button className="btn btn-sm btn-dark" disabled={!USERNAME_RE.test(nameEdit)} onClick={async () => {
+              try {
+                await inboxApi.setUsername(user, nameEdit)
+                dispatch({ type: 'set-username', username: nameEdit })
+                setNameEdit(null)
+                notify({ icon: '✅', text: 'Username updated. Share your new link, the old one stops working.' })
+              } catch (e) {
+                notify({ icon: '⚠️', text: errorText(e) })
+              }
+            }}>Save</button>
           </div>
         )}
       </div>
-      {inboxApi.mode === 'local' && (
-        <p className="ml-note"><Icon name="info" size={14} /> Preview: links deliver messages on this device only for now. Cross-phone delivery switches on with Reality Check accounts.</p>
-      )}
 
       <h4 className="list-title">Inbox {unread > 0 && <span className="new-pill">{unread} new</span>}</h4>
       <div className="ml-inbox">
@@ -167,7 +183,21 @@ function MessageSheet({ m, user, photo, onClose, dispatch, notify }) {
   const p = promptById[m.promptId] || PROMPTS[0]
   const prompt = m.team ? { ...PROMPTS[0], text: 'Team Reality Check' } : { ...p, text: m.promptText || p.text }
   const [busy, setBusy] = useState(false)
-  const canBlock = !m.team && !m.test && m.fromId
+  const canBlock = !m.team && !m.test
+  const act = async (fn, done) => {
+    setBusy(true)
+    try {
+      if (fn) await fn()
+      dispatch({ type: 'inbox-delete', id: m.id })
+      done?.()
+      onClose()
+      refreshInbox()
+    } catch (e) {
+      notify({ icon: '⚠️', text: errorText(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
   const shareReply = async () => {
     setBusy(true)
     const file = await storyImage({ prompt, username: user.username, name: user.name, photo, message: m.text })
@@ -194,11 +224,11 @@ function MessageSheet({ m, user, photo, onClose, dispatch, notify }) {
         )}
         <div className="ml-actions">
           {canBlock && (
-            <button className="btn btn-text btn-sm danger" onClick={() => { dispatch({ type: 'inbox-block', fromId: m.fromId, id: m.id }); notify({ icon: '🚫', text: 'Blocked. They can\'t message you again, and you still won\'t know who it was.' }); onClose() }}>
+            <button className="btn btn-text btn-sm danger" disabled={busy} onClick={() => act(() => inboxApi.block(user, m.id), () => notify({ icon: '🚫', text: "Blocked. They can't message you again, and you still won't know who it was." }))}>
               Block sender
             </button>
           )}
-          <button className="btn btn-text btn-sm" onClick={() => { dispatch({ type: 'inbox-delete', id: m.id }); onClose() }}>Delete</button>
+          <button className="btn btn-text btn-sm" disabled={busy} onClick={() => act(m.team ? null : () => inboxApi.remove(user, m.id))}>Delete</button>
         </div>
       </motion.div>
     </>

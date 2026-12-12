@@ -1,14 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { BLOCKLIST } from '../data'
-import { DICE, USERNAME_RE, suggestUsername, newId, inboxApi } from '../inbox'
+import { DICE, USERNAME_RE, suggestUsername, inboxApi, ensureAccount, errorText } from '../inbox'
 import { PromptCard } from './MyLink'
 import { Logo, Icon } from './ui'
 
 const flaggedWord = (t) => BLOCKLIST.find((w) => new RegExp(`\\b${w}`).test(t.toLowerCase()))
 
 export default function AskLinkPage({ link, state, dispatch, go }) {
-  const { username, name, prompt } = link
+  const { username, prompt } = link
+  const [owner, setOwner] = useState(undefined) // undefined = loading, null = no such link
+  useEffect(() => {
+    inboxApi.profile(username).then(setOwner).catch(() => setOwner(undefined))
+  }, [username])
+  const name = owner?.name || link.name
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
   const me = state.user
   const isOwner = me?.username === username
   const [text, setText] = useState('')
@@ -20,29 +27,34 @@ export default function AskLinkPage({ link, state, dispatch, go }) {
   const ideas = DICE[prompt.id] || DICE.ama
 
   const send = async (sender = me) => {
-    if (!text.trim() || flagged) return
+    if (!text.trim() || flagged || busy) return
     if (!sender) return setSignup(true)
-    let from = sender
-    if (!from.username || !from.id) {
-      from = { ...from, username: from.username || suggestUsername(from.name), id: from.id || newId() }
-      dispatch({ type: 'account', username: from.username, id: from.id })
+    setBusy(true)
+    setErr(null)
+    try {
+      const from = await ensureAccount(sender, dispatch)
+      await inboxApi.send(from, { to: username, text: text.trim(), anon, promptId: prompt.id, promptText: prompt.text })
+      setSent({ anon })
+      setText('')
+    } catch (e) {
+      setErr(errorText(e))
+    } finally {
+      setBusy(false)
     }
-    const msg = {
-      id: `msg_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-      to: username,
-      promptId: prompt.id,
-      promptText: prompt.text,
-      text: text.trim(),
-      anon,
-      fromId: from.id,
-      fromName: anon ? null : from.name,
-      fromUsername: anon ? null : from.username,
-      test: isOwner,
-      at: Date.now(),
-    }
-    await inboxApi.send(msg)
-    setSent({ anon })
-    setText('')
+  }
+
+  if (owner === null) {
+    return (
+      <div className="al" style={{ background: `linear-gradient(160deg, ${prompt.theme[0]}, ${prompt.theme[1]})` }}>
+        <div className="al-inner al-sent">
+          <a href="#/home" className="al-logo"><Logo size="sm" /></a>
+          <span className="al-sent-emoji">🤷</span>
+          <h2>Link not found</h2>
+          <p>@{username} doesn't exist, or they changed their username.</p>
+          <button className="al-own" onClick={() => go(me ? 'talk?tab=link' : 'start')}>Get your own link 💌</button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -75,13 +87,11 @@ export default function AskLinkPage({ link, state, dispatch, go }) {
                 </span>
               </button>
 
-              <button className="al-send" disabled={!text.trim() || !!flagged} onClick={() => send()}>Send!</button>
+              {err && <p className="al-warn">{err}</p>}
+              <button className="al-send" disabled={!text.trim() || !!flagged || busy} onClick={() => send()}>{busy ? 'Sending…' : 'Send!'}</button>
               <p className="al-fine">
                 <Icon name="shield" size={13} /> {me ? `Sending as ${me.name}${anon ? ', anonymously' : ''}.` : 'You\'ll need a free account to send.'} Messages go through a kindness filter.
               </p>
-              {inboxApi.mode === 'local' && !isOwner && (
-                <p className="al-preview">Preview: Reality Check links are in early access. Messages only reach @{username} if they use this same device, until accounts go live.</p>
-              )}
             </motion.div>
           ) : (
             <motion.div key="sent" className="al-sent" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
@@ -105,6 +115,7 @@ export default function AskLinkPage({ link, state, dispatch, go }) {
             onClose={() => setSignup(false)}
             onDone={(user) => {
               dispatch({ type: 'onboard', user })
+              dispatch({ type: 'account', id: user.id, secret: user.secret, username: user.username })
               setSignup(false)
               send(user)
             }}
@@ -122,7 +133,22 @@ function SignupSheet({ owner, anon, onClose, onDone }) {
   const suggested = useMemo(() => suggestUsername(name), [name])
   const username = handle || (name.trim().length >= 2 ? suggested : '')
   const ageN = parseInt(age, 10)
-  const ok = name.trim().length >= 2 && USERNAME_RE.test(username) && ageN >= 18 && ageN < 100
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  const ok = name.trim().length >= 2 && USERNAME_RE.test(username) && ageN >= 18 && ageN < 100 && !busy
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!ok) return
+    setBusy(true)
+    setErr(null)
+    try {
+      const acc = await inboxApi.createAccount({ name: name.trim(), username, age: ageN })
+      onDone({ name: name.trim(), age: ageN, showMe: 'all', ...acc })
+    } catch (e2) {
+      setErr(errorText(e2))
+      setBusy(false)
+    }
+  }
   return (
     <>
       <motion.div className="al-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
@@ -130,7 +156,7 @@ function SignupSheet({ owner, anon, onClose, onDone }) {
         <div className="sheet-grabber" />
         <h3>Create your account to send</h3>
         <p className="muted">Takes 10 seconds. Accounts keep links free of spam and bullying. {anon ? `You're sending anonymously, so @${owner} will never see who you are.` : `@${owner} will see your first name.`}</p>
-        <form onSubmit={(e) => { e.preventDefault(); if (ok) onDone({ name: name.trim(), age: ageN, showMe: 'all', username, id: newId() }) }}>
+        <form onSubmit={submit}>
           <label className="field">
             <span>First name</span>
             <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 20))} placeholder="e.g. Sam" />
@@ -144,8 +170,9 @@ function SignupSheet({ owner, anon, onClose, onDone }) {
             <input value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={2} placeholder="18+" />
           </label>
           {age && ageN < 18 && <p className="err">You need to be 18+ to use Reality Check.</p>}
-          <button className="al-send" type="submit" disabled={!ok}>Create account & send</button>
-          <p className="al-fine center">No password needed in this preview. You also get your own link to share.</p>
+          {err && <p className="err">{err}</p>}
+          <button className="al-send" type="submit" disabled={!ok}>{busy ? 'Creating…' : 'Create account & send'}</button>
+          <p className="al-fine center">No password: your account lives on this device. You also get your own link to share.</p>
         </form>
       </motion.div>
     </>

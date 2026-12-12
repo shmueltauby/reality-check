@@ -11,7 +11,7 @@ import Profile from './components/Profile'
 import MyProfile from './components/MyProfile'
 import RealTalk from './components/RealTalk'
 import AskLinkPage from './components/AskLinkPage'
-import { parseLink, inboxApi, unreadCount } from './inbox'
+import { parseLink, inboxApi, ensureAccount, unreadCount } from './inbox'
 import Paywall from './components/Paywall'
 import TabBar from './components/TabBar'
 import { Logo } from './components/ui'
@@ -58,17 +58,39 @@ export default function App() {
     return () => clearTimeout(id)
   }, [state.talkGiven, state.asks])
 
-  // Your link inbox: re-render when a message lands (other tabs, or this one).
-  const [, setInboxTick] = useState(0)
+  // Your link inbox: make sure this profile has a server account, then poll for messages.
   useEffect(() => {
-    let seen = state.user?.username ? inboxApi.list(state.user.username).length : 0
-    return inboxApi.subscribe(() => {
-      setInboxTick((t) => t + 1)
-      const n = state.user?.username ? inboxApi.list(state.user.username).length : 0
-      if (n > seen && !location.hash.startsWith('#/u/')) notify({ icon: '💌', text: 'New message on your link!', to: 'talk?tab=link' })
-      seen = n
-    })
-  }, [state.user?.username])
+    const u = state.user
+    if (!u) return
+    if (!u.secret) {
+      ensureAccount(u, dispatch).catch(() => {})
+      return
+    }
+    let seen = null
+    let alive = true
+    const pull = async () => {
+      try {
+        const inbox = await inboxApi.fetch(u)
+        if (!alive) return
+        if (seen && inbox.some((m) => !seen.has(m.id)) && !location.hash.startsWith('#/u/')) notify({ icon: '💌', text: 'New message on your link!', to: 'talk?tab=link' })
+        seen = new Set(inbox.map((m) => m.id))
+        dispatch({ type: 'inbox-set', inbox })
+      } catch (e) {
+        // The server no longer knows this device's key: make a fresh account.
+        if (e.message === 'not_signed_in') dispatch({ type: 'account-reset' })
+      }
+    }
+    pull()
+    const t = setInterval(pull, 20000)
+    window.addEventListener('focus', pull)
+    window.addEventListener('rc-inbox-refresh', pull)
+    return () => {
+      alive = false
+      clearInterval(t)
+      window.removeEventListener('focus', pull)
+      window.removeEventListener('rc-inbox-refresh', pull)
+    }
+  }, [state.user?.id, state.user?.secret])
 
   if (route.startsWith('u/')) {
     const link = parseLink()

@@ -34,9 +34,9 @@ export const initialState = () => ({
   linkPrompt: 'ama', // chosen prompt card for "Your link"
   linkCustom: '', // custom prompt text (overrides the card's text)
   linkSince: null,
+  inbox: [], // messages from the server
   inboxRead: [],
   inboxDeleted: [],
-  blocked: [], // sender account ids (you block without learning who they are)
 })
 
 export const newRoom = ({ title, topic, about, allowAnon, askId }) => ({
@@ -60,9 +60,15 @@ function reducer(s, a) {
   switch (a.type) {
     case 'onboard':
       return { ...s, user: a.user }
-    case 'account': // fill in username / id for accounts made before links existed
+    case 'account': // server account (id, secret, username) for this profile
       if (!s.user) return s
-      return { ...s, user: { ...s.user, username: s.user.username || a.username, id: s.user.id || a.id }, linkSince: s.linkSince || Date.now() }
+      return { ...s, user: { ...s.user, id: a.id, secret: a.secret, username: a.username }, linkSince: s.linkSince || Date.now() }
+    case 'account-reset': {
+      const { id, secret, ...rest } = s.user || {}
+      return s.user ? { ...s, user: rest, inbox: [] } : s
+    }
+    case 'inbox-set':
+      return { ...s, inbox: a.inbox }
     case 'set-username':
       return { ...s, user: { ...s.user, username: a.username } }
     case 'link-prompt':
@@ -70,9 +76,7 @@ function reducer(s, a) {
     case 'inbox-read':
       return s.inboxRead.includes(a.id) ? s : { ...s, inboxRead: [...s.inboxRead, a.id] }
     case 'inbox-delete':
-      return { ...s, inboxDeleted: [...s.inboxDeleted, a.id] }
-    case 'inbox-block':
-      return { ...s, blocked: [...s.blocked, a.fromId], inboxDeleted: [...s.inboxDeleted, a.id] }
+      return { ...s, inbox: s.inbox.filter((m) => m.id !== a.id), inboxDeleted: [...s.inboxDeleted, a.id] }
     case 'like': {
       const matches = a.match ? [...s.matches, a.id] : s.matches
       return { ...s, index: s.index + 1, liked: [...s.liked, a.id], matches }
