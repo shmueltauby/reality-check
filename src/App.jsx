@@ -67,7 +67,7 @@ export default function App() {
     <div className="app-shell">
       <aside className="app-side">
         <a href="#/home" className="side-logo"><Logo /></a>
-        <p className="side-copy">Bring your Tinder, Hinge or Bumble profile. Real people tell you why they'd pass — you fix it and get more matches.</p>
+        <p className="side-copy">Build a new profile here or port yours from Tinder, Hinge or Bumble. Real people tell you why they'd pass — you fix it and get more matches.</p>
         <div className="side-stats">
           <div><b>{state.karma}</b><span>karma</span></div>
           <div><b>{state.given.length}</b><span>checks given</span></div>

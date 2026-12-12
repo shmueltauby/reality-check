@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { SOURCES, PROMPT_QUESTIONS, analyzeProfile, readPhoto } from '../analyze'
+import { SOURCES, PROMPT_QUESTIONS, PROMPT_HINTS, INTERESTS, bioIdeas, analyzeProfile, readPhoto } from '../analyze'
 import { Icon } from './ui'
 
 const srcLabel = (id) => SOURCES.find((s) => s.id === id)?.label || 'your app'
@@ -52,6 +52,9 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
   const [photos, setPhotos] = useState(initial?.photos || [])
   const [bio, setBio] = useState(initial?.bio || '')
   const [prompts, setPrompts] = useState(initial?.prompts || [])
+  const [job, setJob] = useState(initial?.job || '')
+  const [interests, setInterests] = useState(initial?.interests || [])
+  const [ideaSeed, setIdeaSeed] = useState(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const fileRef = useRef(null)
@@ -93,6 +96,11 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
   }
 
   const label = srcLabel(source)
+  const isNew = source === 'rc'
+  const draft = { source, photos, bio, prompts, job, interests }
+  const live = useMemo(() => analyzeProfile(draft), [source, photos, bio, prompts])
+  const ideas = ideaSeed === null ? [] : bioIdeas(interests, job.trim(), ideaSeed)
+  const toggleInterest = (t) => setInterests((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : xs.length < 5 ? [...xs, t] : xs))
 
   return (
     <div className="mine scroll" ref={scroller}>
@@ -110,14 +118,22 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
           {step === 0 && (
             <>
               <span className="eyebrow-sm brand">Get more matches</span>
-              <h2 className="wiz-title">Where's your dating profile?</h2>
-              <p className="muted">Bring the profile you already use. We'll show you exactly what's costing you matches.</p>
+              <h2 className="wiz-title">Let's build your profile</h2>
+              <p className="muted">Start a fresh one here, or port the profile you already use. Either way we'll show you what's costing you matches.</p>
+              <motion.button whileTap={{ scale: 0.98 }} className="fresh" onClick={() => pickSource('rc')}>
+                <span className="fresh-icon"><Icon name="sparkle" size={22} /></span>
+                <span className="fresh-text">
+                  <b>Create a new profile</b>
+                  <small>Built here with live coaching: bio ideas, prompt tips and a score that updates as you type.</small>
+                </span>
+                <Icon name="arrow" size={18} />
+              </motion.button>
+              <div className="or"><span>or port it from</span></div>
               <div className="source-grid">
-                {SOURCES.map((s) => (
+                {SOURCES.filter((s) => !s.native).map((s) => (
                   <motion.button key={s.id} whileTap={{ scale: 0.97 }} className={`source ${source === s.id ? 'on' : ''}`} onClick={() => pickSource(s.id)}>
                     <span className={`source-mark src-${s.id}`}>{s.label[0]}</span>
                     <b>{s.label}</b>
-                    <Icon name="arrow" size={16} />
                   </motion.button>
                 ))}
               </div>
@@ -133,9 +149,9 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
 
           {step === 1 && (
             <>
-              <span className="eyebrow-sm brand">{label} · Step 1 of 2</span>
-              <h2 className="wiz-title">Add your photos</h2>
-              <p className="muted">Same order as on {label}. Screenshots work too.</p>
+              <span className="eyebrow-sm brand">{isNew ? 'New profile' : label} · Step 1 of 2</span>
+              <h2 className="wiz-title">{isNew ? 'Add your best photos' : 'Add your photos'}</h2>
+              <p className="muted">{isNew ? 'Lead with a clear, smiling solo shot. Then show your life: a hobby, a trip, a full-body pic.' : `Same order as on ${label}. Screenshots work too.`}</p>
               <div className="photo-grid">
                 {Array.from({ length: 6 }).map((_, i) => {
                   const ph = photos[i]
@@ -163,14 +179,50 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
 
           {step === 2 && (
             <>
-              <span className="eyebrow-sm brand">{label} · Step 2 of 2</span>
-              <h2 className="wiz-title">Paste your words</h2>
-              <p className="muted">Copy your bio and prompt answers exactly as they are — typos and all.</p>
+              <div className="live-score">
+                <span>Live score</span>
+                <motion.b key={live.score} initial={{ scale: 1.3 }} animate={{ scale: 1 }}>{live.score}</motion.b>
+                <i><motion.span animate={{ width: `${live.score}%` }} /></i>
+              </div>
+              <span className="eyebrow-sm brand">{isNew ? 'New profile' : label} · Step 2 of 2</span>
+              <h2 className="wiz-title">{isNew ? 'Make it yours' : 'Paste your words'}</h2>
+              <p className="muted">{isNew ? 'Write like you talk. Specific beats clever, and a question gets replies.' : 'Copy your bio and prompt answers exactly as they are — typos and all.'}</p>
               <label className="field">
-                <span>Bio {source === 'hinge' && <em className="opt">(optional on Hinge)</em>}</span>
-                <textarea className="ta" rows={4} value={bio} maxLength={500} onChange={(e) => setBio(e.target.value)} placeholder="Paste your bio…" />
-                <small className="count">{bio.length}/500</small>
+                <span>What you do <em className="opt">(optional)</em></span>
+                <input value={job} maxLength={50} onChange={(e) => setJob(e.target.value)} placeholder="e.g. ICU nurse, pastry chef, PhD in sleep" />
               </label>
+              <div className="field">
+                <span>Interests <em className="opt">(pick up to 5 — {interests.length}/5)</em></span>
+                <div className="interest-chips">
+                  {INTERESTS.map(([t, e]) => (
+                    <button key={t} type="button" className={`chip ${interests.includes(t) ? 'on' : ''}`} onClick={() => toggleInterest(t)}>
+                      {e} {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <span className="field-row">
+                  Bio {source === 'hinge' && <em className="opt">(optional on Hinge)</em>}
+                  <button type="button" className="idea-btn" onClick={() => setIdeaSeed((n) => (n === null ? 0 : n + 1))}>
+                    <Icon name="sparkle" size={14} /> {ideaSeed === null ? 'Give me ideas' : 'More ideas'}
+                  </button>
+                </span>
+                <AnimatePresence>
+                  {ideas.length > 0 && (
+                    <motion.div className="ideas" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                      {ideas.map((t) => (
+                        <button type="button" key={t} className="idea" onClick={() => { setBio(t); setIdeaSeed(null) }}>
+                          {t}<em>Use this</em>
+                        </button>
+                      ))}
+                      <small className="ideas-note">Built from your interests{job.trim() ? ' and job' : ''}. Tweak it so it sounds like you.</small>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                <textarea className="ta" rows={4} value={bio} maxLength={500} onChange={(e) => setBio(e.target.value)} placeholder={isNew ? 'Two or three specific lines about you, ending with a question…' : 'Paste your bio…'} />
+                <small className="count">{bio.length}/500</small>
+              </div>
               {prompts.map((pr, i) => (
                 <div className="prompt-edit" key={i}>
                   <div className="prompt-edit-head">
@@ -179,7 +231,7 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
                     </select>
                     <button className="ph-x static" onClick={() => setPrompts(prompts.filter((_, j) => j !== i))} aria-label="Remove prompt"><Icon name="close" size={12} stroke={3} /></button>
                   </div>
-                  <textarea className="ta" rows={2} value={pr.a} maxLength={150} onChange={(e) => setPrompts(prompts.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} placeholder="Your answer…" />
+                  <textarea className="ta" rows={2} value={pr.a} maxLength={150} onChange={(e) => setPrompts(prompts.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} placeholder={PROMPT_HINTS[pr.q] || 'Your answer…'} />
                 </div>
               ))}
               {prompts.length < 3 && (
@@ -190,9 +242,9 @@ function ImportWizard({ initial, onSubmit, onCancel }) {
               <button
                 className="btn btn-primary btn-block btn-lg"
                 disabled={!photos.length}
-                onClick={() => onSubmit({ source, photos, bio: bio.trim(), prompts })}
+                onClick={() => onSubmit({ source, photos, bio: bio.trim(), prompts, job: job.trim(), interests })}
               >
-                <Icon name="sparkle" size={18} /> Run my reality check
+                <Icon name="sparkle" size={18} /> {isNew && !initial ? 'Create my profile' : 'Run my reality check'}
               </button>
             </>
           )}
@@ -255,15 +307,20 @@ function Report({ state, dispatch, notify, go, onPatch }) {
   const label = srcLabel(p.source)
   const t = state.tracker
   const lift = t.before > 0 && t.after !== '' ? Math.round(((t.after - t.before) / t.before) * 100) : null
+  const [preview, setPreview] = useState(false)
 
   return (
+    <>
     <div className="mine scroll">
       <header className="mine-head">
         <div>
-          <span className="eyebrow-sm">Your {label} profile</span>
+          <span className="eyebrow-sm">{p.source === 'rc' ? 'Your Reality Check profile' : `Ported from ${label}`}</span>
           <h2>Profile report <span className="ver">v{p.version}</span></h2>
         </div>
-        <button className="btn btn-sm btn-dark" onClick={onPatch}><Icon name="edit" size={14} /> Patch it</button>
+        <div className="mine-actions">
+          <button className="btn btn-sm btn-ghost" onClick={() => setPreview(true)}><Icon name="eye" size={14} /> Preview</button>
+          <button className="btn btn-sm btn-dark" onClick={onPatch}><Icon name="edit" size={14} /> Patch it</button>
+        </div>
       </header>
 
       <div className="strip">
@@ -354,6 +411,61 @@ function Report({ state, dispatch, notify, go, onPatch }) {
         </div>
       </div>
     </div>
+    <AnimatePresence>
+      {preview && <PreviewCard profile={p} user={state.user} onClose={() => setPreview(false)} onEdit={() => { setPreview(false); onPatch() }} />}
+    </AnimatePresence>
+    </>
+  )
+}
+
+/* ---------------------------------------------------------------- Preview: your card, as swipers see it */
+
+function PreviewCard({ profile, user, onClose, onEdit }) {
+  const [i, setI] = useState(0)
+  const proms = (profile.prompts || []).filter((x) => x.a && x.a.trim())
+  const slides = []
+  for (let k = 0; k < Math.max(profile.photos.length, proms.length); k++) {
+    if (profile.photos[k]) slides.push({ kind: 'photo', src: profile.photos[k].src })
+    if (proms[k]) slides.push({ kind: 'prompt', ...proms[k] })
+  }
+  const cur = slides[i]
+  const bg = cur.kind === 'photo' ? cur.src : [...slides.slice(0, i)].reverse().find((x) => x.kind === 'photo')?.src || profile.photos[0]?.src
+  const flip = (e) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    setI((n) => (e.clientX - r.left > r.width / 2 ? Math.min(slides.length - 1, n + 1) : Math.max(0, n - 1)))
+  }
+  return (
+    <motion.div className="preview-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="preview-head">
+        <span className="eyebrow-sm">How swipers see you</span>
+        <button className="icon-btn" onClick={onClose} aria-label="Close preview"><Icon name="close" size={18} /></button>
+      </div>
+      <motion.div className="card preview-card" initial={{ y: 30, scale: 0.96 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 28 }} onClick={flip}>
+        <div className="card-bars">{slides.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>
+        <div className="card-slide">
+          {bg && <img className={`card-photo ${cur.kind === 'prompt' ? 'card-photo-blur' : ''}`} src={bg} alt="" draggable={false} />}
+          {cur.kind === 'prompt' && (
+            <div className="card-prompt">
+              <span>{cur.q}</span>
+              <p>{cur.a}</p>
+            </div>
+          )}
+        </div>
+        <div className="card-info">
+          <h3>{user?.name || 'You'} <span>{user?.age || ''}</span></h3>
+          {profile.job && <div className="card-meta"><span><Icon name="bag" size={14} /> {profile.job}</span></div>}
+          {i === 0 && profile.bio && <p className="card-bio">{profile.bio}</p>}
+          {i === 0 && profile.interests?.length > 0 && (
+            <div className="card-tags">{profile.interests.map((t) => <em key={t}>{INTERESTS.find(([x]) => x === t)?.[1]} {t}</em>)}</div>
+          )}
+        </div>
+      </motion.div>
+      <p className="preview-tip">Tap the sides to flip through, like a swiper would.</p>
+      <div className="preview-actions">
+        <button className="btn btn-ghost" onClick={onEdit}><Icon name="edit" size={16} /> Edit</button>
+        <button className="btn btn-primary" onClick={onClose}>Looks good</button>
+      </div>
+    </motion.div>
   )
 }
 

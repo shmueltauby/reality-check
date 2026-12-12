@@ -2,6 +2,7 @@
 // Real swiper feedback comes later via reality checks; this is the "first pass" doctor.
 
 export const SOURCES = [
+  { id: 'rc', label: 'Reality Check', prompts: 3, native: true },
   { id: 'hinge', label: 'Hinge', prompts: 3 },
   { id: 'tinder', label: 'Tinder', prompts: 0 },
   { id: 'bumble', label: 'Bumble', prompts: 2 },
@@ -20,6 +21,76 @@ export const PROMPT_QUESTIONS = [
   'Two truths and a lie',
   'We\'ll get along if',
 ]
+
+export const PROMPT_HINTS = {
+  'My simple pleasures': 'e.g. "Saturday farmers market, a flat white and a crossword I won\'t finish."',
+  'A shower thought I recently had': 'e.g. "If you clean a vacuum, you become the vacuum."',
+  "I'm looking for": 'e.g. "Someone who texts back and wants to rank every taco place in town with me."',
+  'Typical Sunday': 'e.g. "Long run, big brunch, then losing at Scrabble to my grandma."',
+  'The way to win me over is': 'e.g. "Pick a restaurant I\'ve never been to and order for both of us."',
+  'Green flags I look for': 'e.g. "Nice to waiters, has one weird hobby, sends voice notes under 2 minutes."',
+  'My most irrational fear': 'e.g. "Geese. They know what they did."',
+  'I go crazy for': 'e.g. "A perfectly ripe mango and a jazz bar with 11 people in it."',
+  'Two truths and a lie': 'e.g. "I\'ve met a president, I can juggle, I\'ve never seen Star Wars."',
+  "We'll get along if": 'e.g. "You\'ll split dessert and argue about movie endings with me."',
+}
+
+export const INTERESTS = [
+  ['Cooking', '🍳'], ['Hiking', '🥾'], ['Coffee', '☕'], ['Live music', '🎸'], ['Travel', '✈️'], ['Dogs', '🐶'],
+  ['Running', '🏃'], ['Books', '📚'], ['Gaming', '🎮'], ['Art', '🎨'], ['Yoga', '🧘'], ['Wine', '🍷'],
+  ['Film', '🎬'], ['Climbing', '🧗'], ['Board games', '🎲'], ['Photography', '📷'], ['Baking', '🥐'], ['Football', '⚽'],
+]
+
+// Specific, non-cliché lines per interest. Specifics + a question = the formula that gets replies.
+const LINES = {
+  Cooking: ['Currently perfecting a 48-hour ramen broth.', 'My shakshuka has ended at least 2 arguments.'],
+  Hiking: ['Happiest at a summit with a sandwich I planned on Tuesday.', 'Hiked 6 waterfalls this year and ranked all of them.'],
+  Coffee: ['Oat flat white, extra hot. Judge me.', 'I can find the best espresso within 1 km of anywhere.'],
+  'Live music': ['Last gig: a jazz trio in a basement with 11 people. Life-changing.', 'Front row or nothing, then a 2am diner.'],
+  Travel: ['Got lost in Lisbon for 3 days on purpose. Japan next.', 'I plan whole trips around one specific bakery.'],
+  Dogs: ['My dog Biscuit has more friends than me and I\'m fine with it.', 'I will stop mid-sentence to say hi to your dog.'],
+  Running: ['Training for my 2nd half marathon, mostly for the pancakes after.', 'Sunday 10k, then a very earned brunch.'],
+  Books: ['Trying to read 30 books this year. Currently at 17 and panicking.', 'I\'ll lend you a book and ask about it every week.'],
+  Gaming: ['Undefeated on Rainbow Road (citation needed).', 'Looking for a co-op partner who won\'t steal the last health pack.'],
+  Art: ['I paint badly and frame it anyway.', 'Museum date? I\'ll do the audio-guide voices.'],
+  Yoga: ['Can hold a headstand for 40 seconds. Cannot hold a grudge.', 'Sunrise yoga, then pastries. Balance.'],
+  Wine: ['Natural wine fan who still can\'t pronounce half of them.', 'I\'ll pick the wine, you pick the playlist.'],
+  Film: ['I log every movie on Letterboxd within an hour of watching it.', 'Will defend Paddington 2 as a perfect film.'],
+  Climbing: ['Sending V4s and falling off V5s with total confidence.', 'Chalk on my hands, chalk on my couch.'],
+  'Board games': ['I own 40 board games and teach the rules very patiently.', 'Catan night is sacred. Bring snacks, not alliances.'],
+  Photography: ['I shoot on a 1987 film camera, so every photo is a surprise.', 'I\'ll take the good photos of you on our trips.'],
+  Baking: ['My sourdough starter is named Doughvid and he\'s 3.', 'Friday cinnamon rolls are non-negotiable.'],
+  Football: ['Season ticket holder, emotionally unstable on Saturdays.', 'Sunday league midfielder, mostly for the pub after.'],
+}
+const HOOKS = [
+  'What\'s your most controversial food opinion?',
+  'Best concert you\'ve ever been to?',
+  'What does your perfect Saturday look like?',
+  'What\'s the one spot in town I have to try?',
+  'What\'s your go-to karaoke song?',
+  'Pineapple on pizza: yes or absolutely not?',
+]
+
+export function bioIdeas(interests = [], job = '', seed = 0) {
+  const picks = (interests.length ? interests : ['Coffee', 'Travel', 'Cooking']).filter((i) => LINES[i])
+  // Interleave so neighbouring lines come from different interests: A0 B0 C0 A1 B1 C1
+  const L = []
+  for (const idx of [0, 1]) for (const i of picks) L.push(LINES[i][idx])
+  const key = (x) => [x % L.length, (x + 1) % L.length].sort().join()
+  const used = new Set()
+  const out = []
+  let x = seed * 2
+  for (let k = 0; k < 3; k++) {
+    for (let t = 0; t < L.length && used.has(key(x)); t++) x++
+    used.add(key(x))
+    const lines = [...new Set([L[x % L.length], L[(x + 1) % L.length]])]
+    if (job && k === 1) lines.unshift(`${job} by day.`)
+    lines.push(HOOKS[(seed * 3 + k) % HOOKS.length])
+    out.push(lines.join(' '))
+    x += 2
+  }
+  return [...new Set(out)]
+}
 
 // Cliches people roll their eyes at, with a better direction.
 const CLICHES = [

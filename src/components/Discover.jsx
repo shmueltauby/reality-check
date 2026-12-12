@@ -135,6 +135,7 @@ export default function Discover({ state, dispatch, notify, go }) {
           <MatchOverlay
             p={match}
             me={state.user}
+            myPhoto={state.mine?.photos?.[0]?.src}
             onClose={() => setMatch(null)}
             onChat={() => {
               setMatch(null)
@@ -290,7 +291,7 @@ function EmptyDeck({ state, dispatch, go }) {
   )
 }
 
-function MatchOverlay({ p, me, onClose, onChat }) {
+function MatchOverlay({ p, me, myPhoto, onClose, onChat }) {
   return (
     <motion.div className="match" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.h2 initial={{ scale: 0.6, rotate: -6, opacity: 0 }} animate={{ scale: 1, rotate: -4, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.1 }}>
@@ -299,7 +300,7 @@ function MatchOverlay({ p, me, onClose, onChat }) {
       <p>You and {p.name} passed each other's reality check.</p>
       <div className="match-avatars">
         <motion.div initial={{ x: -80, rotate: -20, opacity: 0 }} animate={{ x: 12, rotate: -8, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.2 }}>
-          <Avatar self seed={me?.name || 'you'} grad={['#FF3D68', '#FF8A3D']} size={120} ring />
+          <Avatar self src={myPhoto} seed={me?.name || 'you'} grad={['#FF3D68', '#FF8A3D']} size={120} ring />
         </motion.div>
         <motion.div initial={{ x: 80, rotate: 20, opacity: 0 }} animate={{ x: -12, rotate: 8, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.25 }}>
           <Avatar seed={p.name} grad={p.grad} size={120} ring />

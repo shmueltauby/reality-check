@@ -18,7 +18,7 @@ export default function Profile({ state, dispatch, openPaywall, go, notify }) {
   return (
     <div className="me scroll">
       <div className="me-hero">
-        <Avatar self seed={state.user?.name || 'you'} grad={['#FF3D68', '#FF8A3D']} size={96} ring />
+        <Avatar self src={state.mine?.photos?.[0]?.src} seed={state.user?.name || 'you'} grad={['#FF3D68', '#FF8A3D']} size={96} ring />
         <h2>{state.user?.name}, {state.user?.age}</h2>
         <span className="level-badge">⚡ {name}</span>
       </div>

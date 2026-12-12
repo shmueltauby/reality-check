@@ -12,6 +12,7 @@ const fade = {
 
 const FAQ = [
   ['Do I have to give you my Tinder / Hinge / Bumble login?', 'Never. You add your photos (or screenshots) and paste your bio and prompts yourself. We don\'t connect to your dating accounts and we\'ll never ask for a password.'],
+  ['Can I make a profile just on Reality Check?', 'Yes. Start fresh and we coach you as you go: bio ideas built from your interests, example answers for every prompt, and a score that updates while you type. Then real swipers test it.'],
   ['Does it actually get me more matches?', 'You get an instant profile score, then real people swipe on your profile and tell you why they\'d pass. Fix the top reasons on your real profile, re-test, and track your matches per week before and after.'],
   ['Is it anonymous?', 'Always. People see the reason and the note — never who wrote it (unless they\'re on Unfiltered, and even then only the profile, never your messages).'],
   ['What stops people being cruel?', 'Every note goes through a kindness filter, and you pick from structured reasons first. Honest is welcome. Mean gets blocked. Repeat offenders lose swiping rights.'],
@@ -43,7 +44,7 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
             <span className="grad-text">they swipe left.</span>
           </h1>
           <p className="hero-sub">
-            Bring your Tinder, Hinge or Bumble profile. Real people swipe on it and tell you exactly why they'd pass. Patch it, re-test it, and watch your matches climb.
+            Build a fresh profile here with live coaching, or port the one from Tinder, Hinge or Bumble. Real people swipe on it and tell you exactly why they'd pass. Patch it, re-test it, watch your matches climb.
           </p>
           <div className="hero-ctas">
             <button className="btn btn-primary btn-lg" onClick={onStart}>
@@ -60,7 +61,7 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
             <span><b>4.8★</b> from people who can finally handle the truth</span>
           </div>
           <div className="works-with">
-            <span>Works with your profile from</span>
+            <span>Start fresh, or port from</span>
             {['Tinder', 'Hinge', 'Bumble', 'any app'].map((a) => <em key={a}>{a}</em>)}
           </div>
         </motion.div>
@@ -114,7 +115,7 @@ export default function Landing({ onStart, onSwipe, hasUser }) {
         </motion.div>
         <div className="steps">
           {[
-            ['📲', 'Bring your profile', 'Add your Tinder, Hinge or Bumble photos and paste your bio. Two minutes. Instant profile score. No logins, ever.'],
+            ['📲', 'Build it or port it', 'Create a new profile with bio ideas and prompt tips, or bring your Tinder, Hinge or Bumble one. Instant score. No logins, ever.'],
             ['🧐', 'Real people reality-check it', 'Swipers see your profile — and every left swipe has to come with a reason. Anonymous, honest, never cruel.'],
             ['📈', 'Patch it. Get more matches.', 'Fix the top reasons on your real profile, re-test the new version and track your matches before and after.'],
           ].map(([e, t, d], i) => (
