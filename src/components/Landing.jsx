@@ -167,15 +167,15 @@ export default function Landing({ onStart, onSwipe, onTalk, onLink, hasUser }) {
           <div className="mock-phone">
             <div className="mock-card mock-card-back" style={{ background: `linear-gradient(160deg, ${PROFILES[1].grad[0]}, ${PROFILES[1].grad[1]})` }} />
             <div className="mock-card" style={{ background: `linear-gradient(160deg, ${PROFILES[3].grad[0]}, ${PROFILES[3].grad[1]})` }}>
-              <img src="./people/jordan-1.jpg" alt="" />
+              <img src="./people/aaron-1.jpg" alt="" />
               <div className="mock-card-info">
-                <b>Jordan, 30</b>
+                <b>Aaron, 30</b>
                 <span>Line cook → aspiring food truck owner</span>
               </div>
               <div className="mock-stamp">NOPE</div>
             </div>
             <div className="mock-sheet">
-              <div className="mock-sheet-title">Why not Jordan?</div>
+              <div className="mock-sheet-title">Why not Aaron?</div>
               <div className="mock-chips">
                 <span className="chip on">📸 Photos</span>
                 <span className="chip">🚩 Bio red flag</span>
